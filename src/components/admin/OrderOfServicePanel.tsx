@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, CalendarPlus, ChevronRight, Trash2, ListOrdered, CalendarDays } from "lucide-react";
 import { deleteServiceInstance, useTemplates, useInstances, generateServiceFromTemplate, useInvalidateOoS, type ServiceTemplate } from "@/hooks/useOrderOfService";
 import ServiceTemplateEditor from "./ServiceTemplateEditor";
+import ServiceCreateDialog from "./ServiceCreateDialog";
+import ServiceAutomationSettings from "./ServiceAutomationSettings";
 
 export default function OrderOfServicePanel() {
   const navigate = useNavigate();
@@ -133,6 +135,7 @@ export default function OrderOfServicePanel() {
           <TabsTrigger value="upcoming">
             <CalendarDays className="h-4 w-4 mr-2" /> Upcoming Services
           </TabsTrigger>
+          <TabsTrigger value="automation">Weekly setup</TabsTrigger>
           <TabsTrigger value="templates">
             <ListOrdered className="h-4 w-4 mr-2" /> Templates
           </TabsTrigger>
@@ -140,7 +143,7 @@ export default function OrderOfServicePanel() {
 
         <TabsContent value="upcoming" className="space-y-3">
           <div className="flex justify-end">
-            <Button onClick={() => setGenerateOpen(true)} disabled={!templates.length}>
+            <Button onClick={() => setGenerateOpen(true)} disabled={!templates.length && !instances.length}>
               <CalendarPlus className="h-4 w-4 mr-1" /> Create run sheet
             </Button>
           </div>
@@ -193,6 +196,7 @@ export default function OrderOfServicePanel() {
           )}
         </TabsContent>
 
+        <TabsContent value="automation"><ServiceAutomationSettings /></TabsContent>
         <TabsContent value="templates" className="space-y-3">
           <div className="flex justify-end">
             <Button onClick={() => setNewTplOpen(true)}>
@@ -287,62 +291,7 @@ export default function OrderOfServicePanel() {
         />
       )}
 
-      {/* Generate service */}
-      <Dialog open={generateOpen} onOpenChange={setGenerateOpen}>
-        <DialogContent>
-          <DialogHeader>
-          <DialogTitle>Create run sheet from master schedule</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Template</Label>
-              <Select value={genTemplateId} onValueChange={setGenTemplateId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Pick a template" />
-                </SelectTrigger>
-                <SelectContent>
-                  {templates.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Scheduled service</Label>
-              <Select value={genRosterEventId} onValueChange={setGenRosterEventId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Pick an admin-created service" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableRosterEvents.map((event: any) => (
-                    <SelectItem key={event.id} value={event.id}>
-                      {format(new Date(event.event_date + "T00:00:00"), "MMM d")} · {event.event_time?.slice(0, 5) || "No time"} · {event.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {availableRosterEvents.length === 0 && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  {rosterEvents.length === 0
-                    ? "Create services in Teams → Roster → Master Schedule first."
-                    : "Every upcoming scheduled service already has a run sheet."}
-                </p>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGenerateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => generate.mutate()}
-              disabled={!genTemplateId || !genRosterEventId || generate.isPending}
-            >
-              Create run sheet
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ServiceCreateDialog open={generateOpen} onOpenChange={setGenerateOpen} />
     </div>
   );
 }

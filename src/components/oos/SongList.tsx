@@ -3,13 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Music, Plus, X } from "lucide-react";
+import { Music, Plus, X, ArrowUp, ArrowDown } from "lucide-react";
 
 export interface SongItem {
   title: string;
   leader_name?: string;
   leader_profile_id?: string | null;
   key?: string;
+  artist?: string;
+  rehearsal_url?: string;
+  notes?: string;
 }
 
 export const MUSIC_KEYS = [
@@ -22,14 +25,14 @@ export function toSongItems(items: unknown, songs?: string[] | null): SongItem[]
   if (Array.isArray(items) && items.length) {
     return items
       .filter((i: any) => i && typeof i.title === "string")
-      .map((i: any) => ({ title: i.title, leader_name: i.leader_name || "", leader_profile_id: i.leader_profile_id || null, key: i.key || "" }));
+      .map((i: any) => ({ title: i.title, leader_name: i.leader_name || "", leader_profile_id: i.leader_profile_id || null, key: i.key || "", artist: i.artist || "", rehearsal_url: i.rehearsal_url || "", notes: i.notes || "" }));
   }
   return (songs || []).filter(Boolean).map((title) => ({ title, leader_name: "", key: "" }));
 }
 
 export function cleanSongItems(items: SongItem[]): SongItem[] {
   return items
-    .map((i) => ({ ...i, title: i.title.trim(), leader_name: (i.leader_name || "").trim(), key: (i.key || "").trim() }))
+    .map((i) => ({ ...i, title: i.title.trim(), leader_name: (i.leader_name || "").trim(), key: (i.key || "").trim(), artist: (i.artist || "").trim(), rehearsal_url: (i.rehearsal_url || "").trim(), notes: (i.notes || "").trim() }))
     .filter((i) => i.title);
 }
 
@@ -42,6 +45,7 @@ export function SongListDisplay({ items, compact }: { items: SongItem[]; compact
           <span className="text-muted-foreground tabular-nums w-4 shrink-0 text-right">{i + 1}.</span>
           <span className="min-w-0">
             <span className="font-medium text-foreground">{s.title}</span>
+            {s.artist && <span className="text-muted-foreground"> · {s.artist}</span>}
             {(s.leader_name || s.key) && (
               <span className="text-muted-foreground">
                 {s.leader_name && <> — led by {s.leader_name}</>}
@@ -50,6 +54,8 @@ export function SongListDisplay({ items, compact }: { items: SongItem[]; compact
                 {s.key && <>Key: <span className="font-semibold text-foreground">{s.key}</span></>}
               </span>
             )}
+            {s.notes && <span className="block text-muted-foreground whitespace-pre-wrap">{s.notes}</span>}
+            {s.rehearsal_url?.startsWith("https://") && <a className="block text-primary underline" href={s.rehearsal_url} target="_blank" rel="noopener noreferrer">Rehearsal / chord chart</a>}
           </span>
         </li>
       ))}
@@ -119,6 +125,14 @@ export function SongListEditor({ items, onChange }: { items: SongItem[]; onChang
     emit(next);
   };
 
+  const move = (idx: number, direction: number) => {
+    const next = [...draft];
+    const target = idx + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setDraft(next); emit(next);
+  };
+
   const remove = (idx: number) => {
     const next = draft.filter((_, i) => i !== idx);
     setDraft(next);
@@ -148,21 +162,27 @@ export function SongListEditor({ items, onChange }: { items: SongItem[]; onChang
           {draft.map((s, idx) => (
             <div key={idx} className="grid grid-cols-[1.25rem_1fr_2rem] sm:grid-cols-[1.25rem_1fr_10rem_4.5rem_2rem] gap-2 items-center">
               <span className="text-xs text-muted-foreground text-right tabular-nums">{idx + 1}.</span>
-              <Input className="h-8" value={s.title} placeholder="Song title"
+              <Input aria-label={`Song ${idx + 1} title`} className="h-8" value={s.title} placeholder="Song title"
                 onFocus={() => setIsEditing(true)} onBlur={commitDraft}
                 onChange={(e) => update(idx, { title: e.target.value })} />
               <Button variant="ghost" size="sm" className="h-8 px-2 sm:hidden" onClick={() => remove(idx)}>
                 <X className="h-4 w-4" />
               </Button>
-              <Input className="h-8 col-start-2 sm:col-start-auto" list="song-leader-options" value={s.leader_name || ""} placeholder="Leader"
+              <Input aria-label={`Song ${idx + 1} leader`} className="h-8 col-start-2 sm:col-start-auto" list="song-leader-options" value={s.leader_name || ""} placeholder="Leader"
                 onFocus={() => setIsEditing(true)} onBlur={commitDraft}
                 onChange={(e) => update(idx, { leader_name: e.target.value })} />
-              <Input className="h-8 col-start-2 sm:col-start-auto" list="song-key-options" value={s.key || ""} placeholder="Key"
+              <Input aria-label={`Song ${idx + 1} key`} className="h-8 col-start-2 sm:col-start-auto" list="song-key-options" value={s.key || ""} placeholder="Key"
                 onFocus={() => setIsEditing(true)} onBlur={commitDraft}
                 onChange={(e) => update(idx, { key: e.target.value })} />
               <Button variant="ghost" size="sm" className="h-8 px-2 hidden sm:inline-flex" onClick={() => remove(idx)}>
                 <X className="h-4 w-4" />
               </Button>
+              <div className="col-start-2 col-span-1 sm:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Input aria-label={`Song ${idx + 1} artist`} className="h-8" placeholder="Artist" value={s.artist || ""} onFocus={() => setIsEditing(true)} onBlur={commitDraft} onChange={e => update(idx, { artist: e.target.value })} />
+                <Input aria-label={`Song ${idx + 1} rehearsal link`} className="h-8" placeholder="https:// rehearsal or chord chart" value={s.rehearsal_url || ""} onFocus={() => setIsEditing(true)} onBlur={commitDraft} onChange={e => update(idx, { rehearsal_url: e.target.value })} />
+                <Input aria-label={`Song ${idx + 1} notes`} className="h-8 sm:col-span-2" placeholder="Performance notes" value={s.notes || ""} onFocus={() => setIsEditing(true)} onBlur={commitDraft} onChange={e => update(idx, { notes: e.target.value })} />
+                <div className="flex gap-1"><Button aria-label={`Move song ${idx + 1} up`} title="Move song up" size="icon" variant="ghost" className="h-7 w-7" disabled={idx === 0} onClick={() => move(idx, -1)}><ArrowUp className="h-3 w-3" /></Button><Button aria-label={`Move song ${idx + 1} down`} title="Move song down" size="icon" variant="ghost" className="h-7 w-7" disabled={idx === draft.length - 1} onClick={() => move(idx, 1)}><ArrowDown className="h-3 w-3" /></Button></div>
+              </div>
             </div>
           ))}
         </div>

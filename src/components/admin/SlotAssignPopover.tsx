@@ -114,37 +114,8 @@ export default function SlotAssignPopover({ slot, rosterEventId, serviceDate, al
 
   const assign = useMutation({
     mutationFn: async (c: Candidate) => {
-      // Best-effort create matching roster_entry if we have team_id + user_id (profile)
-      let rosterEntryId: string | null = null;
-      if (c.kind === "profile" && rosterEventId && (slot.team_id || teamId)) {
-        // Need user_id from profile
-        const { data: prof } = await supabase.from("profiles").select("user_id").eq("id", c.id).single();
-        if (prof?.user_id) {
-          try {
-            const { data: entry } = await supabase
-              .from("roster_entries")
-              .insert({
-                team_id: slot.team_id || teamId,
-                user_id: prof.user_id,
-                event_id: rosterEventId,
-                scheduled_date: serviceDate,
-                role_description: roleLabel || slot.title,
-              })
-              .select("id")
-              .single();
-            rosterEntryId = entry?.id ?? null;
-          } catch {
-            // team lead may not have permission on that team; that's OK
-          }
-        }
-      }
-      const { error } = await supabase.from("service_slot_assignments").insert({
-        slot_id: slot.id,
-        assignee_type: c.kind,
-        profile_id: c.kind === "profile" ? c.id : null,
-        attendee_id: c.kind === "attendee" ? c.id : null,
-        role_label: roleLabel || null,
-        roster_entry_id: rosterEntryId,
+      const { error } = await supabase.rpc("assign_service_person", {
+        _slot_id: slot.id, _kind: c.kind, _person_id: c.id, _role: roleLabel || undefined,
       });
       if (error) throw error;
     },
@@ -159,8 +130,9 @@ export default function SlotAssignPopover({ slot, rosterEventId, serviceDate, al
 
   const addGuest = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("service_slot_assignments")
-        .insert(guestAssignment(slot.id, guestName, roleLabel));
+      const { error } = await supabase.rpc("assign_service_person", {
+        _slot_id: slot.id, _kind: "guest", _guest_name: guestName, _role: roleLabel || undefined,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -180,7 +152,7 @@ export default function SlotAssignPopover({ slot, rosterEventId, serviceDate, al
           <UserPlus className="h-3 w-3 mr-1" /> Assign
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="end">
+      <PopoverContent className="w-[min(90vw,20rem)] max-h-[75dvh] overflow-y-auto" align="end">
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1">
             <Button

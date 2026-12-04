@@ -1678,6 +1678,7 @@ export type Database = {
           response_status: string
           role_description: string | null
           scheduled_date: string
+          service_slot_id: string | null
           team_id: string
           user_id: string
         }
@@ -1692,6 +1693,7 @@ export type Database = {
           response_status?: string
           role_description?: string | null
           scheduled_date: string
+          service_slot_id?: string | null
           team_id: string
           user_id: string
         }
@@ -1705,6 +1707,7 @@ export type Database = {
           response_status?: string
           role_description?: string | null
           scheduled_date?: string
+          service_slot_id?: string | null
           team_id?: string
           user_id?: string
         }
@@ -1714,6 +1717,13 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "roster_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roster_entries_service_slot_id_fkey"
+            columns: ["service_slot_id"]
+            isOneToOne: false
+            referencedRelation: "service_instance_slots"
             referencedColumns: ["id"]
           },
           {
@@ -1940,6 +1950,37 @@ export type Database = {
           },
         ]
       }
+      service_reminder_deliveries: {
+        Row: {
+          error: string | null
+          id: string
+          recipient_id: string
+          sent_at: string | null
+          service_date: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          id?: string
+          recipient_id: string
+          sent_at?: string | null
+          service_date: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          error?: string | null
+          id?: string
+          recipient_id?: string
+          sent_at?: string | null
+          service_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_slot_assignments: {
         Row: {
           assignee_type: string
@@ -2098,6 +2139,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean
+          is_default: boolean
           name: string
           updated_at: string
         }
@@ -2110,6 +2152,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          is_default?: boolean
           name: string
           updated_at?: string
         }
@@ -2121,6 +2164,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          is_default?: boolean
           name?: string
           updated_at?: string
         }
@@ -2710,6 +2754,16 @@ export type Database = {
       }
     }
     Functions: {
+      assign_service_person: {
+        Args: {
+          _guest_name?: string
+          _kind: string
+          _person_id?: string
+          _role?: string
+          _slot_id: string
+        }
+        Returns: undefined
+      }
       auto_close_stale_check_ins: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2718,9 +2772,44 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      can_view_service: { Args: { _id: string }; Returns: boolean }
       children_room_for_dob: {
         Args: { _dob: string; _on: string }
         Returns: string
+      }
+      create_service_draft: {
+        Args: {
+          _copy_notes?: boolean
+          _copy_people?: boolean
+          _copy_songs?: boolean
+          _date: string
+          _event_id?: string
+          _replace_id?: string
+          _source_id?: string
+          _template_id?: string
+          _time?: string
+          _title?: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          published_at: string | null
+          roster_event_id: string | null
+          service_date: string
+          start_time: string | null
+          status: string
+          template_id: string | null
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "service_instances"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       ensure_todays_service: {
         Args: Record<PropertyKey, never>
@@ -2803,6 +2892,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      remove_service_assignment: { Args: { _id: string }; Returns: undefined }
       resolve_contact_group: {
         Args: { _group_id: string }
         Returns: {
@@ -2829,6 +2919,8 @@ export type Database = {
           tags: string[]
         }[]
       }
+      save_service_automation: { Args: { _settings: Json }; Returns: undefined }
+      sync_service_roster_entry: { Args: { _id: string }; Returns: undefined }
       update_service_slot_song_items: {
         Args: { _items: Json; _slot_id: string }
         Returns: {

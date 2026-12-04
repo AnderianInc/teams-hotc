@@ -17,6 +17,7 @@ import { format, startOfWeek, addWeeks, subWeeks } from "date-fns";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from "recharts";
 import TeamMemberManager from "@/components/teams/TeamMemberManager";
 import TeamRoleTypeManager, { useTeamRoleTypes } from "@/components/teams/TeamRoleTypeManager";
+import TeamServicePlanning from "./TeamServicePlanning";
 import RosterCalendarView from "@/components/admin/RosterCalendarView";
 import { assertUserAvailableForRoster, getRosterResponseLabel } from "@/lib/rosterAvailability";
 
@@ -64,6 +65,7 @@ export default function VolunteerTeamDashboard({ teamId, teamName, teamSlug, hid
             <CalendarDays className="h-4 w-4 mr-2" />
             Schedule
           </TabsTrigger>
+          <TabsTrigger value="service-planning">{teamSlug === "worship" ? "Songs & Setlists" : "Service Planning"}</TabsTrigger>
           <TabsTrigger value="attendance">
             <ClipboardCheck className="h-4 w-4 mr-2" />
             Attendance
@@ -89,6 +91,7 @@ export default function VolunteerTeamDashboard({ teamId, teamName, teamSlug, hid
             </details>
           </div>
         </TabsContent>
+        <TabsContent value="service-planning"><TeamServicePlanning teamId={teamId} /></TabsContent>
         <TabsContent value="attendance">
           <TeamAttendance teamId={teamId} />
         </TabsContent>

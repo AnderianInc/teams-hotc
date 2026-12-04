@@ -127,6 +127,27 @@
       "when": 1792639671901,
       "tag": "0017_welcome_device_management_and_profile_update_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796359467187,
+      "tag": "0018_service_team_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796359508251,
+      "tag": "0019_atomic_service_drafts_and_roster_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796359642682,
+      "tag": "0020_service_planning_controls_and_reminder_workflow",
+      "breakpoints": true
     }
   ]
 }

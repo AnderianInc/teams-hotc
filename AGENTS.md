@@ -17,3 +17,7 @@
 - Dialogs are viewport-bounded and scrollable; check-in dialogs keep actions outside the scrolling body so printing stays reachable on small or zoomed screens.
 - AirPrint previews prepare shared print-only upright canvas pages before the tap; the tap invokes window.print synchronously before async work or closing dialogs, preserving iPad activation and PC printing without changing bridge raster output.
 - Young Adults printing uses the shared operator-confirmed print flow; opening or canceling a browser print sheet never writes attendance or reports physical completion.
+
+- Service drafts are created/reset by an atomic admin-only RPC with a date/time lock; partial client-side cloning can leave broken services.
+- Team service contributions use shared instance slots and explicit roster slot links; exact unique role matches synchronize drafts, while published content stays unchanged.
+- Weekly service automation uses managed authenticated callbacks, editable app settings and an Events-owned reminder template/workflow; delivery claims prevent repeat admin reminders.

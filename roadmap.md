@@ -108,3 +108,9 @@
 - [x] Add AirPrint option for QL-820NWB (bridge kept as-is)
 - [x] Children classes by age: Little Lambs 0-4, Kingdom Kids 5-9, Young Leaders 10-14; Kids Ministry renamed Young Adults (15-19)
 - [ ] Hide USB/bridge options after AirPrint testing (waiting on user)
+
+## Current — Collaborative weekly Order of Service
+- [ ] Atomic draft creation from templates/past services, manual dates and safe reset
+- [ ] Team-scoped draft assignments and Worship setlists, published freeze
+- [ ] Monday automatic draft and Tuesday 09:00 reminder with editable settings/copy
+- [ ] Verify authenticated creation, team planning, permissions and schedule rules

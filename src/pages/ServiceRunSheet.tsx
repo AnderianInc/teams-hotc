@@ -20,6 +20,8 @@ import {
   deleteServiceInstance, useInstance, useInstanceSlots, useSlotAssignments, useInvalidateOoS,
   type InstanceSlot,
 } from "@/hooks/useOrderOfService";
+import ServiceCreateDialog from "@/components/admin/ServiceCreateDialog";
+import { canPlanSlot } from "../../supabase/functions/_shared/servicePlanning";
 import SlotAssignPopover from "@/components/admin/SlotAssignPopover";
 import { useAllTeams, useMyTeams } from "@/hooks/useTeams";
 import { useAuth } from "@/hooks/useAuth";
@@ -79,18 +81,19 @@ export default function ServiceRunSheet() {
   const backTo = isAdmin ? "/admin?tab=order-of-service" : "/order-of-service";
   const printBase = isAdmin ? "/admin/order-of-service" : "/order-of-service";
 
-  const { data: instance, isLoading } = useInstance(instanceId!);
-  const { data: slots = [] } = useInstanceSlots(instanceId!);
-  const { data: assignments = [] } = useSlotAssignments(instanceId!);
+  const { data: instance, isLoading } = useInstance(instanceId || "");
+  const { data: slots = [] } = useInstanceSlots(instanceId || "");
+  const { data: assignments = [] } = useSlotAssignments(instanceId || "");
   const { data: teams = [] } = useAllTeams();
   const { data: myTeams = [] } = useMyTeams();
+  const [resetOpen, setResetOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDuration, setNewDuration] = useState(5);
   const [newTeamId, setNewTeamId] = useState("");
 
   // Fetch names of assigned people
-  const profileIds = useMemo(() => assignments.filter((a) => a.profile_id).map((a) => a.profile_id!), [assignments]);
-  const attendeeIds = useMemo(() => assignments.filter((a) => a.attendee_id).map((a) => a.attendee_id!), [assignments]);
+  const profileIds = useMemo(() => assignments.filter((a) => a.profile_id).flatMap((a) => a.profile_id ? [a.profile_id] : []), [assignments]);
+  const attendeeIds = useMemo(() => assignments.filter((a) => a.attendee_id).flatMap((a) => a.attendee_id ? [a.attendee_id] : []), [assignments]);
 
   const { data: nameMap = {} } = useQuery({
     queryKey: ["slot-assignment-names", profileIds.sort().join(","), attendeeIds.sort().join(",")],
@@ -110,12 +113,12 @@ export default function ServiceRunSheet() {
   });
 
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name;
-  const myTeamIds = useMemo(() => myTeams.map((item) => item.team_id).filter(Boolean), [myTeams]);
+  const myTeamIds = useMemo(() => myTeams.filter(item => item.role === "team_lead" || item.role === "admin").map((item) => item.team_id).filter(Boolean), [myTeams]);
 
   const addSlot = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("service_instance_slots").insert({
-        instance_id: instanceId!,
+        instance_id: instanceId || "",
         order_index: slots.length,
         title: newTitle.trim(),
         duration_minutes: newDuration || 5,
@@ -154,7 +157,8 @@ export default function ServiceRunSheet() {
   const removeAssignment = useMutation({
     mutationFn: async (a: { id: string; roster_entry_id: string | null }) => {
       if (a.roster_entry_id) {
-        await supabase.from("roster_entries").delete().eq("id", a.roster_entry_id);
+        const { error } = await supabase.from("roster_entries").delete().eq("id", a.roster_entry_id);
+        if (error) throw error;
       }
       const { error } = await supabase.from("service_slot_assignments").delete().eq("id", a.id);
       if (error) throw error;
@@ -234,6 +238,7 @@ export default function ServiceRunSheet() {
 
   return (
     <div className={`space-y-6 ${isPrint ? "p-6" : ""}`}>
+      {resetOpen && <ServiceCreateDialog open={resetOpen} onOpenChange={setResetOpen} replace={instance} />}
       {!isPrint && (
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Button variant="ghost" size="sm" onClick={() => navigate(backTo)}>
@@ -262,9 +267,12 @@ export default function ServiceRunSheet() {
 
                   if (!isPublished) {
                     return (
+                      <>
+                      <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>Reset from source</Button>
                       <Button size="sm" onClick={() => publish.mutate("published")} disabled={publish.isPending}>
                         Publish
                       </Button>
+                      </>
                     );
                   }
                   return (
@@ -295,7 +303,7 @@ export default function ServiceRunSheet() {
         </p>
       </div>
 
-      <div className="rounded-md border overflow-hidden">
+      <div className="rounded-md border overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-xs text-muted-foreground">
             <tr>
@@ -320,7 +328,8 @@ export default function ServiceRunSheet() {
             {timedSlots.map((slot, idx) => {
               const slotAssignments = assignments.filter((a) => a.slot_id === slot.id);
               const isSong = !!slot.is_song_slot;
-              const canEditSongs = !isPrint && isSong && (canEdit || (!!slot.team_id && myTeamIds.includes(slot.team_id)));
+              const canEditTeamSlot = !isPrint && canPlanSlot(isAdmin, instance.status, slot.team_id, myTeamIds);
+              const canEditSongs = canEditTeamSlot && isSong;
               return (
                 <React.Fragment key={slot.id}>
                   <tr className="border-t align-middle">
@@ -356,7 +365,7 @@ export default function ServiceRunSheet() {
                         </div>
                       ) : (
                         <div className="space-y-0.5">
-                          <span className="font-medium">{slot.title}</span>
+                          {canEditTeamSlot ? <Input aria-label="Duty title" className="h-8" defaultValue={slot.title} onBlur={e => e.target.value !== slot.title && updateSlot.mutate({ id: slot.id, title: e.target.value })} /> : <span className="font-medium">{slot.title}</span>}
                           <SongListPopover
                             items={toSongItems((slot as any).song_items, slot.songs)}
                             canEdit={canEditSongs}
@@ -407,7 +416,7 @@ export default function ServiceRunSheet() {
                             <Badge key={a.id} variant="secondary" className="gap-1">
                               {name}
                               {a.role_label && <span className="opacity-70">· {a.role_label}</span>}
-                              {canEdit && (
+                              {canEditTeamSlot && (
                                 <button
                                   aria-label={`Remove ${name}`}
                                   onClick={() => removeAssignment.mutate({ id: a.id, roster_entry_id: a.roster_entry_id })}
@@ -419,11 +428,12 @@ export default function ServiceRunSheet() {
                             </Badge>
                           );
                         })}
-                        {canEdit && (
+                        {canEditTeamSlot && (
                           <SlotAssignPopover
                             slot={slot}
                             rosterEventId={instance.roster_event_id}
                             serviceDate={instance.service_date}
+                            allowedTeamIds={isAdmin ? undefined : myTeamIds}
                           />
                         )}
                       </div>
