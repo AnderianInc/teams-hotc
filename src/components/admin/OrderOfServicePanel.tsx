@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Plus, CalendarPlus, ChevronRight, Trash2, ListOrdered, CalendarDays } from "lucide-react";
-import { deleteServiceInstance, useTemplates, useInstances, generateServiceFromTemplate, useInvalidateOoS, type ServiceTemplate } from "@/hooks/useOrderOfService";
+import { deleteServiceInstance, useTemplates, useInstances, useInvalidateOoS, type ServiceTemplate } from "@/hooks/useOrderOfService";
 import ServiceTemplateEditor from "./ServiceTemplateEditor";
 import ServiceCreateDialog from "./ServiceCreateDialog";
 import ServiceAutomationSettings from "./ServiceAutomationSettings";
@@ -29,29 +27,6 @@ export default function OrderOfServicePanel() {
   const [newTplName, setNewTplName] = useState("");
   const [newTplTime, setNewTplTime] = useState("10:00");
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [genTemplateId, setGenTemplateId] = useState<string>("");
-  const [genRosterEventId, setGenRosterEventId] = useState<string>("");
-
-  const { data: rosterEvents = [] } = useQuery({
-    queryKey: ["oos-master-schedule-events"],
-    queryFn: async () => {
-      const today = format(new Date(), "yyyy-MM-dd");
-      const { data, error } = await supabase
-        .from("roster_events")
-        .select("id, name, event_date, event_time, roster_event_teams(teams(name))")
-        .gte("event_date", today)
-        .order("event_date")
-        .order("event_time")
-        .limit(120);
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  const availableRosterEvents = rosterEvents.filter((event: any) =>
-    !instances.some((instance) => instance.roster_event_id === event.id)
-  );
-
   const createTemplate = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase
@@ -93,28 +68,6 @@ export default function OrderOfServicePanel() {
     onSuccess: () => {
       invalidate();
       toast.success("Service deleted");
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const generate = useMutation({
-    mutationFn: async () => {
-      if (!genTemplateId || !genRosterEventId) throw new Error("Pick a template and scheduled service");
-      const event = rosterEvents.find((item: any) => item.id === genRosterEventId);
-      if (!event) throw new Error("Scheduled service not found");
-      return generateServiceFromTemplate(genTemplateId, event.event_date, {
-        rosterEventId: event.id,
-        title: event.name,
-        startTime: event.event_time,
-        createRosterEvent: false,
-      });
-    },
-    onSuccess: (instance) => {
-      invalidate();
-      setGenerateOpen(false);
-      setGenRosterEventId("");
-      toast.success("Service created");
-      navigate(`/admin/order-of-service/${instance.id}`);
     },
     onError: (e: Error) => toast.error(e.message),
   });

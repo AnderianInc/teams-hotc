@@ -373,6 +373,7 @@ export default function ServiceRunSheet() {
                           />
                         </div>
                       )}
+                      {slot.notes && <p className="mt-1 text-xs whitespace-pre-wrap text-muted-foreground">{slot.notes}</p>}
                     </td>
                     {canEdit && (
                       <td className="px-2 py-1">

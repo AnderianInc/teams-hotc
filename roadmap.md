@@ -110,7 +110,8 @@
 - [ ] Hide USB/bridge options after AirPrint testing (waiting on user)
 
 ## Current — Collaborative weekly Order of Service
-- [ ] Atomic draft creation from templates/past services, manual dates and safe reset
-- [ ] Team-scoped draft assignments and Worship setlists, published freeze
-- [ ] Monday automatic draft and Tuesday 09:00 reminder with editable settings/copy
-- [ ] Verify authenticated creation, team planning, permissions and schedule rules
+- [x] Atomic draft creation from templates/past services, manual dates and safe reset
+- [x] Team-scoped draft assignments and Worship setlists, published freeze
+- [x] Monday automatic draft and Tuesday 09:00 reminder with editable settings/copy
+- [x] Verify authenticated creation, team planning, permissions and schedule rules
+- [x] Use Tuesday 09:00 Pacific (America/Los_Angeles), including daylight saving time

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { format, addWeeks } from 'date-fns';
 import { toast } from 'sonner';
@@ -27,6 +27,12 @@ export default function ServiceCreateDialog({ open, onOpenChange, replace }: { o
   const [notes, setNotes] = useState(true);
   const [people, setPeople] = useState(false);
   const [songs, setSongs] = useState(false);
+  const [eventId, setEventId] = useState('');
+  const { data: events = [] } = useQuery({ queryKey: ['service-create-events'], queryFn: async () => {
+    const { data, error } = await supabase.from('roster_events').select('id,name,event_date,event_time').gte('event_date', format(new Date(), 'yyyy-MM-dd')).order('event_date').limit(250);
+    if (error) throw error;
+    return data || [];
+  } });
   const create = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.rpc('create_service_draft', {
@@ -34,6 +40,7 @@ export default function ServiceCreateDialog({ open, onOpenChange, replace }: { o
         _source_id: mode === 'past' ? source : undefined, _title: title || undefined,
         _time: time || undefined, _copy_notes: notes, _copy_people: people, _copy_songs: songs,
         _replace_id: replace?.id,
+        _event_id: eventId || undefined,
       });
       if (error) throw error;
       return data;
@@ -55,6 +62,11 @@ export default function ServiceCreateDialog({ open, onOpenChange, replace }: { o
       {!replace && <div className="flex flex-wrap gap-2">{[0, 1, 2, 3].map(w => <Button key={w} size="sm" variant={date === format(addWeeks(new Date(sunday + 'T12:00:00'), w), 'yyyy-MM-dd') ? 'secondary' : 'outline'} onClick={() => setDate(format(addWeeks(new Date(sunday + 'T12:00:00'), w), 'yyyy-MM-dd'))}>{format(addWeeks(new Date(sunday + 'T12:00:00'), w), 'MMM d')}</Button>)}</div>}
       <div className="grid grid-cols-2 gap-3"><Label>Date<Input type="date" value={date} onChange={e => setDate(e.target.value)} disabled={!!replace} /></Label><Label>Start time<Input type="time" value={time} onChange={e => setTime(e.target.value)} /></Label></div>
       <Label>Service name<Input value={title} onChange={e => setTitle(e.target.value)} /></Label>
+      {!replace && <Label>Master schedule event<Select value={eventId || 'auto'} onValueChange={id => {
+        setEventId(id === 'auto' ? '' : id);
+        const event = events.find(e => e.id === id);
+        if (event) { setDate(event.event_date); setTime(event.event_time?.slice(0, 5) || time); setTitle(event.name); }
+      }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">Create or match scheduled service</SelectItem>{events.filter(e => !instances.some(i => i.roster_event_id === e.id)).map(e => <SelectItem key={e.id} value={e.id}>{e.event_date} · {e.name}</SelectItem>)}</SelectContent></Select></Label>}
       <div className="space-y-2">{[{ label: 'Include notes', value: notes, set: setNotes }, { label: 'Include people', value: people, set: setPeople }, { label: 'Include songs', value: songs, set: setSongs }].map(o => <Label key={o.label} className="flex items-center gap-2"><Checkbox checked={o.value} onCheckedChange={v => o.set(v === true)} />{o.label}</Label>)}</div>
       {replace && <p className="text-sm text-destructive">This replaces the draft’s current slots and assignments.</p>}
     </div><DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!source || !date || create.isPending} onClick={() => { if (!replace || confirm('Replace all slots and assignments in this draft?')) create.mutate(); }}>{create.isPending ? 'Saving…' : replace ? 'Reset draft' : 'Create run sheet'}</Button></DialogFooter>
