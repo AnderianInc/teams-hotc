@@ -162,6 +162,13 @@
       "when": 1796753676803,
       "tag": "0022_safe_service_assignment_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796754638874,
+      "tag": "0023_restrict_role_types_and_template_slots_reads",
+      "breakpoints": true
     }
   ]
 }
