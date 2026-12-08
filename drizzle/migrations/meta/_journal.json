@@ -155,6 +155,13 @@
       "when": 1796485668807,
       "tag": "0021_allow_roster_sync_for_volunteer_responses",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796753676803,
+      "tag": "0022_safe_service_assignment_sync",
+      "breakpoints": true
     }
   ]
 }
