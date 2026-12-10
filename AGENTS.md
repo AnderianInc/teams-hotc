@@ -24,4 +24,4 @@
 - Life Groups use a fixed parent-level tree with scoped database helpers; only parent leadership appoints lower leaders, preventing self-promotion and cross-campus access.
 - Group memberships use canonical attendee/profile person keys; linked profiles resolve to attendees so one person cannot occupy two households through two directory identities.
 - Groups expose directory names through authorized paginated RPCs, not widened directory policies; personal contact details and pastoral notes remain outside group membership data.
-- Affinity metadata is discoverable to authenticated members, but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.
+- Affinity metadata is discoverable only to recognized members (role, team, or directory-linked profile), but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.
