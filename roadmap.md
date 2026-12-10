@@ -115,3 +115,11 @@
 - [x] Monday automatic draft and Tuesday 09:00 reminder with editable settings/copy
 - [x] Verify authenticated creation, team planning, permissions and schedule rules
 - [x] Use Tuesday 09:00 Pacific (America/Los_Angeles), including daylight saving time
+
+## Current — Life Groups and Affinity Groups
+- [x] Secure campus hierarchy, single household membership and optional affinity memberships
+- [x] Group management, leaders, member assignment, unassigned members and target-five alerts
+- [x] Verify authenticated workflows and scoped access (17 tests and desktop/mobile signed-in workflows)
+
+- [x] Add confirmed first campus: Koinonia
+- [ ] Appoint Koinonia campus pastor (waiting for user's selection)

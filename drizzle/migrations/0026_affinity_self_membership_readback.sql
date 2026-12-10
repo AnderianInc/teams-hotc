@@ -1,0 +1,1 @@
+ALTER POLICY affinity_members_read ON public.affinity_group_members USING(public.group_person_is_self(person_key) OR public.can_view_affinity_group(group_id));

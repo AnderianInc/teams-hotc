@@ -1,0 +1,20 @@
+ALTER POLICY affinity_read ON public.affinity_groups USING((select auth.uid()) IS NOT NULL);
+ALTER POLICY affinity_members_insert ON public.affinity_group_members WITH CHECK(public.can_manage_affinity_group(group_id) OR public.group_person_is_self(person_key));
+ALTER POLICY affinity_members_delete ON public.affinity_group_members USING(public.can_manage_affinity_group(group_id) OR public.group_person_is_self(person_key));
+CREATE FUNCTION public.current_group_person_key() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT CASE WHEN attendee_id IS NULL THEN 'p:'||id::text ELSE 'a:'||attendee_id::text END FROM public.profiles WHERE user_id=(select auth.uid()) LIMIT 1; $$;
+REVOKE ALL ON FUNCTION public.current_group_person_key() FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.current_group_person_key() TO authenticated,service_role;
+CREATE FUNCTION public.group_member_names_page(_group_id uuid,_kind text DEFAULT 'life',_offset integer DEFAULT 0) RETURNS TABLE(person_key text,display_name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT * FROM public.group_member_names(_group_id,_kind) LIMIT 500 OFFSET greatest(0,least(_offset,100000)); $$;
+REVOKE ALL ON FUNCTION public.group_member_names_page(uuid,text,integer) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.group_member_names_page(uuid,text,integer) TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.group_directory_search(_search text DEFAULT '',_group_id uuid DEFAULT NULL,_kind text DEFAULT 'life',_unassigned boolean DEFAULT false,_offset integer DEFAULT 0) RETURNS TABLE(person_key text,display_name text,user_id uuid,household_id uuid) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
+DECLARE _admin boolean:=coalesce(public.has_role(auth.uid(),'admin'),false); _allowed boolean;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
+ _allowed:=CASE WHEN _kind='life' THEN public.can_manage_life_group(_group_id) WHEN _kind='affinity' THEN public.can_manage_affinity_group(_group_id) ELSE false END;
+ IF NOT _admin AND NOT _allowed THEN RAISE EXCEPTION 'Group management access required'; END IF;
+ RETURN QUERY WITH people AS (SELECT 'a:'||a.id::text AS k,trim(a.first_name||' '||a.last_name) AS n,(SELECT p.user_id FROM public.profiles p WHERE p.attendee_id=a.id ORDER BY p.created_at LIMIT 1) AS u,a.is_member OR EXISTS(SELECT 1 FROM public.profiles p WHERE p.attendee_id=a.id) AS eligible FROM public.attendees a UNION ALL SELECT 'p:'||p.id::text,p.full_name,p.user_id,true FROM public.profiles p WHERE p.attendee_id IS NULL)
+ SELECT p.k,p.n,p.u,m.household_id FROM people p LEFT JOIN public.life_group_members m ON m.person_key=p.k WHERE p.n ILIKE '%'||left(_search,120)||'%' AND (NOT _unassigned OR (m.person_key IS NULL AND p.eligible)) AND (_admin OR _kind='affinity' OR m.person_key IS NULL OR public.can_manage_life_group(m.household_id)) ORDER BY p.n,p.k LIMIT 50 OFFSET greatest(0,least(_offset,100000));
+END $$;
+CREATE OR REPLACE FUNCTION public.group_access_summary() RETURNS TABLE(id uuid,kind text,can_manage boolean,can_appoint boolean,leader_name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT g.id,'life',public.can_manage_life_group(g.id),(select public.has_role((select auth.uid()),'admin')) OR public.can_manage_life_group(g.parent_id),coalesce(a.first_name||' '||a.last_name,p.full_name,cp.full_name) FROM public.life_groups g LEFT JOIN public.attendees a ON g.leader_person_key='a:'||a.id::text LEFT JOIN public.profiles p ON g.leader_person_key='p:'||p.id::text LEFT JOIN public.profiles cp ON cp.user_id=g.pastor_user_id WHERE public.can_view_life_group(g.id)
+ UNION ALL SELECT g.id,'affinity',public.can_manage_affinity_group(g.id),(select public.has_role((select auth.uid()),'admin')),p.full_name FROM public.affinity_groups g LEFT JOIN public.profiles p ON p.user_id=g.leader_user_id WHERE (select auth.uid()) IS NOT NULL;
+$$;

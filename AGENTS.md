@@ -21,3 +21,7 @@
 - Service drafts are created/reset by an atomic admin-only RPC with a date/time lock; partial client-side cloning can leave broken services.
 - Team service contributions use shared instance slots and explicit roster slot links; exact unique role matches synchronize drafts, while published content stays unchanged.
 - Weekly service automation uses managed authenticated callbacks, editable app settings and an Events-owned reminder template/workflow; delivery claims prevent repeat admin reminders.
+- Life Groups use a fixed parent-level tree with scoped database helpers; only parent leadership appoints lower leaders, preventing self-promotion and cross-campus access.
+- Group memberships use canonical attendee/profile person keys; linked profiles resolve to attendees so one person cannot occupy two households through two directory identities.
+- Groups expose directory names through authorized paginated RPCs, not widened directory policies; personal contact details and pastoral notes remain outside group membership data.
+- Affinity metadata is discoverable to authenticated members, but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.

@@ -32,6 +32,7 @@ import Events from "@/pages/Events";
 import EventRegistration from "@/pages/EventRegistration";
 import PublicEvents from "@/pages/PublicEvents";
 import InterestMeeting from "@/pages/InterestMeeting";
+import Groups from "@/pages/Groups";
 import { useEffect } from "react";
 import { loadChurchTimezone } from "@/lib/timezone";
 
@@ -90,6 +91,7 @@ const App = () => (
             >
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/groups" element={<Groups />} />
               <Route path="/feedback" element={<Feedback />} />
               <Route path="/org-chart" element={<OrgChart />} />
               <Route path="/team/:slug" element={<TeamDashboard />} />

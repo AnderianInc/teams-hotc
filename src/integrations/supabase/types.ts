@@ -48,6 +48,61 @@ export type Database = {
         }
         Relationships: []
       }
+      affinity_group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          person_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          joined_at?: string
+          person_key: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          person_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affinity_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "affinity_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affinity_groups: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          leader_user_id: string | null
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          leader_user_id?: string | null
+          name: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          leader_user_id?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
@@ -1173,6 +1228,72 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      life_group_members: {
+        Row: {
+          household_id: string
+          joined_at: string
+          person_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          joined_at?: string
+          person_key: string
+        }
+        Update: {
+          household_id?: string
+          joined_at?: string
+          person_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_group_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "life_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      life_groups: {
+        Row: {
+          created_at: string
+          id: string
+          leader_person_key: string | null
+          level: string
+          name: string
+          parent_id: string | null
+          pastor_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          leader_person_key?: string | null
+          level: string
+          name: string
+          parent_id?: string | null
+          pastor_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          leader_person_key?: string | null
+          level?: string
+          name?: string
+          parent_id?: string | null
+          pastor_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_groups_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "life_groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -2772,6 +2893,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      can_manage_affinity_group: { Args: { _id: string }; Returns: boolean }
+      can_manage_life_group: { Args: { _id: string }; Returns: boolean }
+      can_view_affinity_group: { Args: { _id: string }; Returns: boolean }
+      can_view_life_group: { Args: { _id: string }; Returns: boolean }
       can_view_service: { Args: { _id: string }; Returns: boolean }
       children_room_for_dob: {
         Args: { _dob: string; _on: string }
@@ -2811,6 +2936,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      current_group_person_key: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       ensure_todays_service: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2828,6 +2957,47 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      group_access_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_appoint: boolean
+          can_manage: boolean
+          id: string
+          kind: string
+          leader_name: string
+        }[]
+      }
+      group_directory_search: {
+        Args: {
+          _group_id?: string
+          _kind?: string
+          _offset?: number
+          _search?: string
+          _unassigned?: boolean
+        }
+        Returns: {
+          display_name: string
+          household_id: string
+          person_key: string
+          user_id: string
+        }[]
+      }
+      group_member_names: {
+        Args: { _group_id: string; _kind?: string }
+        Returns: {
+          display_name: string
+          person_key: string
+        }[]
+      }
+      group_member_names_page: {
+        Args: { _group_id: string; _kind?: string; _offset?: number }
+        Returns: {
+          display_name: string
+          person_key: string
+        }[]
+      }
+      group_person_is_self: { Args: { _key: string }; Returns: boolean }
+      group_person_key: { Args: { _key: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
