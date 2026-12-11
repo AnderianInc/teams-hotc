@@ -25,6 +25,7 @@ const typeLabels: Record<string, string> = {
   deletion_request: "Request",
   inreach_trigger: "Inreach",
   volunteer_inactive: "Inreach",
+  member_promoted: "New Member",
 };
 
 export function NotificationDrawer({ open, onOpenChange }: Props) {
@@ -113,7 +114,7 @@ export function NotificationDrawer({ open, onOpenChange }: Props) {
                       </div>
                       <p className="text-sm font-medium leading-tight mt-0.5">{n.title}</p>
                       {n.body && (
-                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.body}</p>
+                        <p className={cn("text-xs text-muted-foreground mt-0.5", n.type !== "member_promoted" && "line-clamp-2")}>{n.body}</p>
                       )}
                     </div>
                   </div>

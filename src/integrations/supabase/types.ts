@@ -3060,6 +3060,10 @@ export type Database = {
         Args: { _dob: string; _on?: string }
         Returns: string
       }
+      notify_member_campus_pastors: {
+        Args: { _attendee_id: string }
+        Returns: undefined
+      }
       promote_funnel_lead: { Args: { _lead_id: string }; Returns: string }
       public_org_chart: {
         Args: Record<PropertyKey, never>

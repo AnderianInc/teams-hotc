@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current — New-member household assignment alerts
+- [x] Trace every outreach-to-member promotion path
+- [x] Notify admins and the relevant campus pastor with assignment context
+- [x] Cover direct and imported promotion paths with permission tests
+- [x] Verify the notification appears after promotion
+
 ## Current — Standard Life Group name format
 - [x] Use uppercase LEVEL A0001 suggestions for every Life Group level
 - [x] Verify the next household suggestion is HOUSEHOLD A0004

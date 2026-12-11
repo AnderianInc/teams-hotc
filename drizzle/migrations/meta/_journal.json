@@ -211,6 +211,20 @@
       "when": 1796970176911,
       "tag": "0029_derive_upper_level_group_leadership",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796971121439,
+      "tag": "0030_notify_admins_and_campus_pastors_on_member_promotion",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796971164141,
+      "tag": "0031_notify_campus_pastor_when_member_campus_assigned",
+      "breakpoints": true
     }
   ]
 }
