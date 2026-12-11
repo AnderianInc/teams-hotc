@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { PersonPicker, GroupPerson } from "@/components/groups/PersonPicker";
-import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, associationParents, formationPrompts, structuralChildren } from "@/lib/groups";
+import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, associationParents, formationPrompts, structuralChildren, nextLifeGroupName } from "@/lib/groups";
 import { toast } from "sonner";
 import { Plus, ChevronRight, UsersRound, Pencil, Search, AlertTriangle, ChevronLeft, Trash2 } from "lucide-react";
 
@@ -178,7 +178,7 @@ function GroupEditor({ editor, life, creationParents, access, accessFor, onClose
   const [parentId, setParentId] = useState(existingLife?.parent_id ?? editor.parent?.id ?? "none");
   const parents = associationParents(creationParents, level, existingLife?.id);
   const [associatedIds, setAssociatedIds] = useState(editor.childrenToAssociate?.slice(0, 5).map(g => g.id) ?? []);
-  const [name, setName] = useState(editor.group?.name ?? "");
+  const [name, setName] = useState(editor.group?.name ?? (editor.kind === "life" ? nextLifeGroupName(life, level) : ""));
   const [category, setCategory] = useState(existingAffinity?.category ?? "");
   const [description, setDescription] = useState(existingAffinity?.description ?? "");
   const [leader, setLeader] = useState(existingLife?.leader_person_key ?? "none");

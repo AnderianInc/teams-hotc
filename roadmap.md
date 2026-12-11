@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current — Sequential Life Group names
+- [x] Suggest the next name from the newest group at the selected level
+- [x] Preserve existing numeric patterns and keep suggestions editable
+- [x] Verify sequencing and dialog behavior
+
 ## Current — Structural Life Group capacity
 - [x] Count only the immediate structural child level, even when cross-level associations exist
 - [x] Verify campus, hub, network and community capacity rules in tests and the signed-in UI

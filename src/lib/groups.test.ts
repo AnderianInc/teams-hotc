@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { capacityState, childLevel, eligibleLeaders, associationParents, formationPrompts, groupLevels, structuralChildren } from "./groups";
+import { capacityState, childLevel, eligibleLeaders, associationParents, formationPrompts, groupLevels, structuralChildren, nextLifeGroupName } from "./groups";
 
 describe("Life Group rules", () => {
+  it("suggests the next number from the newest group at the selected level", () => {
+    const groups = [
+      { name: "BETHEL - CONCORD A0001", level: "household", created_at: "2026-12-11T06:00:00Z" },
+      { name: "BETHEL - CONCORD A0003", level: "household", created_at: "2026-12-11T06:29:24Z" },
+      { name: "BETHEL - CONCORD A0002", level: "household", created_at: "2026-12-11T06:28:49Z" },
+      { name: "Koinonia", level: "campus", created_at: "2026-12-11T06:30:00Z" },
+    ];
+    expect(nextLifeGroupName(groups, "household")).toBe("BETHEL - CONCORD A0004");
+  });
+  it("preserves numeric width and starts an empty level at 001", () => {
+    expect(nextLifeGroupName([{ name: "Household (009)", level: "household", created_at: "2026-01-01" }], "household")).toBe("Household (010)");
+    expect(nextLifeGroupName([], "community")).toBe("Community 001");
+  });
+  it("uses an editable level-based fallback when the latest name has no sequence", () => {
+    expect(nextLifeGroupName([{ name: "Koinonia", level: "campus", created_at: "2026-01-01" }], "campus")).toBe("Campus 002");
+  });
   it("allows each level to exist without any parent", () => {
     for (const level of groupLevels) expect(associationParents([], level)).toEqual([]);
   });
