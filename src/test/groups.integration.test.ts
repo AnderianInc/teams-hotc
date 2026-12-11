@@ -63,6 +63,26 @@ suite("Group database safeguards", () => {
   it("requires higher leaders to lead a direct child group", async () => {
     expect((await call(`life_groups?id=eq.${community}`, "PATCH", { leader_person_key: otherKey })).ok).toBe(false);
   });
+  it("derives upper-level membership from lower-level leaders and hides assigned people", async () => {
+    const leaders = await call("rpc/group_member_names", "POST", { _group_id: community });
+    expect(leaders.ok).toBe(true);
+    const leaderRows = await leaders.json() as { person_key: string }[];
+    expect(leaderRows.map(p => p.person_key)).toContain(memberKey);
+    expect(leaderRows.map(p => p.person_key)).not.toContain(otherKey);
+    const choices = await call("rpc/group_directory_search", "POST", { _group_id: secondHousehold, _search: "QA Group", _unassigned: true });
+    expect(choices.ok).toBe(true);
+    expect((await choices.json() as { person_key: string }[]).map(p => p.person_key)).not.toContain(otherKey);
+  });
+  it("assigns multiple unassigned people together", async () => {
+    const first = await create("attendees", { first_name: "QA Multi", last_name: "One", is_member: true }); people.push(first);
+    const second = await create("attendees", { first_name: "QA Multi", last_name: "Two", is_member: true }); people.push(second);
+    const response = await call("life_group_members", "POST", [{ household_id: secondHousehold, person_key: `a:${first}` }, { household_id: secondHousehold, person_key: `a:${second}` }]);
+    expect(response.ok).toBe(true);
+    const saved = await call(`life_group_members?household_id=eq.${secondHousehold}&person_key=in.(a:${first},a:${second})`);
+    expect((await saved.json() as unknown[]).length).toBe(2);
+    const choices = await call("rpc/group_directory_search", "POST", { _group_id: household, _search: "QA Multi", _unassigned: true });
+    expect(await choices.json()).toEqual([]);
+  });
   it("allows a household directly under a campus", async () => {
     const id = await create("life_groups", { name: "QA direct household", level: "household", parent_id: otherCampus }); groups.push(id);
     const response = await call(`life_groups?id=eq.${id}`);
