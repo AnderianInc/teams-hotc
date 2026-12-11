@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current — Flexible Life Group associations
+- [x] Enable independent levels, authorized reassignment, and deletion preserving child groups
+- [x] Simplify creation/editing and show five-group formation prompts
+- [x] Verify signed-in creation, association, deletion, and regression rules (28 tests passed; five households formed into a community, moved, and preserved after deletion; temporary records removed)
+
 ## Current — Network and Community missing-parent setup
 - [x] Verify signed-in Network and Community creation through missing parents, correct branch selection, and cleanup (desktop Network and mobile Community saved/read back; nine temporary groups removed)
 - [x] Correct setup issues and run focused regression tests (selected-branch parent choices, requested-level prompts; nine tests passed)

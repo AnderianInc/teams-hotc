@@ -2902,6 +2902,29 @@ export type Database = {
         Args: { _dob: string; _on: string }
         Returns: string
       }
+      create_life_group_with_children: {
+        Args: {
+          _child_ids: string[]
+          _level: string
+          _name: string
+          _parent_id: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          leader_person_key: string | null
+          level: string
+          name: string
+          parent_id: string | null
+          pastor_user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "life_groups"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_service_draft: {
         Args: {
           _copy_notes?: boolean

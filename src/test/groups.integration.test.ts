@@ -63,8 +63,44 @@ suite("Group database safeguards", () => {
   it("requires higher leaders to lead a direct child group", async () => {
     expect((await call(`life_groups?id=eq.${community}`, "PATCH", { leader_person_key: otherKey })).ok).toBe(false);
   });
-  it("rejects skipping a hierarchy level", async () => {
-    expect((await call("life_groups", "POST", { name: "Invalid household", level: "household", parent_id: otherCampus })).ok).toBe(false);
+  it("allows a household directly under a campus", async () => {
+    const id = await create("life_groups", { name: "QA direct household", level: "household", parent_id: otherCampus }); groups.push(id);
+    const response = await call(`life_groups?id=eq.${id}`);
+    expect((await response.json())[0].parent_id).toBe(otherCampus);
+  });
+  it("creates each level without requiring a parent", async () => {
+    for (const level of ["household", "community", "network", "hub"]) {
+      const id = await create("life_groups", { name: `QA standalone ${level}`, level }); groups.push(id);
+      expect((await (await call(`life_groups?id=eq.${id}`)).json())[0].parent_id).toBeNull();
+    }
+  });
+  it("moves groups later and preserves children when their parent is deleted", async () => {
+    const parent = await create("life_groups", { name: "QA removable community", level: "community" }); groups.push(parent);
+    const id = await create("life_groups", { name: "QA preserved household", level: "household" }); groups.push(id);
+    expect((await call(`life_groups?id=eq.${id}`, "PATCH", { parent_id: parent })).ok).toBe(true);
+    expect((await call(`life_groups?id=eq.${parent}`, "DELETE")).ok).toBe(true);
+    expect((await (await call(`life_groups?id=eq.${id}`)).json())[0].parent_id).toBeNull();
+  });
+  it("deleting a household preserves contacts and returns members to the unassigned queue", async () => {
+    const id = await create("life_groups", { name: "QA disposable household", level: "household" }); groups.push(id);
+    const person = await create("attendees", { first_name: "QA preserved", last_name: "Contact", is_member: true }); people.push(person);
+    expect((await call("life_group_members", "POST", { household_id: id, person_key: `a:${person}` })).ok).toBe(true);
+    expect((await call(`life_groups?id=eq.${id}`, "PATCH", { leader_person_key: `a:${person}` })).ok).toBe(true);
+    expect((await call(`life_groups?id=eq.${id}`, "DELETE")).ok).toBe(true);
+    expect(await (await call(`life_group_members?person_key=eq.a:${person}`)).json()).toEqual([]);
+    expect((await (await call(`attendees?id=eq.${person}`)).json())[0].id).toBe(person);
+  });
+  it("allows correcting an empty group level but not converting an occupied household", async () => {
+    const id = await create("life_groups", { name: "QA corrected group", level: "hub" }); groups.push(id);
+    expect((await call(`life_groups?id=eq.${id}`, "PATCH", { level: "household" })).ok).toBe(true);
+    expect((await (await call(`life_groups?id=eq.${id}`)).json())[0].level).toBe("household");
+    expect((await call(`life_groups?id=eq.${household}`, "PATCH", { level: "community" })).ok).toBe(false);
+  });
+  it("rejects a lower-level parent", async () => {
+    expect((await call(`life_groups?id=eq.${otherCampus}`, "PATCH", { parent_id: household })).ok).toBe(false);
+  });
+  it("prevents a household leader moving into an unrelated campus", async () => {
+    expect((await call(`life_groups?id=eq.${household}`, "PATCH", { parent_id: otherCampus }, member)).ok).toBe(false);
   });
   it("household leaders cannot see an unrelated campus", async () => {
     const response = await call(`life_groups?id=eq.${otherCampus}`, "GET", undefined, member);

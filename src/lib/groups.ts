@@ -7,33 +7,23 @@ export const affinityCategorySchema = z.string().trim().min(1, "Enter a category
 export function childLevel(level: GroupLevel): GroupLevel | undefined {
   return groupLevels[groupLevels.indexOf(level) + 1];
 }
-export function householdSetupLevel(parentLevels: GroupLevel[]): GroupLevel {
-  for (const level of ["community", "network", "hub", "campus"] as const) {
-    if (parentLevels.includes(level)) return childLevel(level) ?? "household";
-  }
-  return "campus";
+type AssociationGroup = { id: string; parent_id: string | null; level: string };
+export function associationParents<T extends AssociationGroup>(groups: T[], level: GroupLevel, id?: string): T[] {
+  return groups.filter(g => g.id !== id && groupLevels.indexOf(g.level as GroupLevel) < groupLevels.indexOf(level));
 }
-type SetupGroup = { id: string; parent_id: string | null; level: string };
-export function setupParents<T extends SetupGroup>(parents: T[], current?: T): T[] {
-  if (!current) return parents;
-  const ancestors = new Set<string>();
-  for (let node: T | undefined = current; node && !ancestors.has(node.id); node = parents.find(g => g.id === node?.parent_id)) ancestors.add(node.id);
-  return parents.filter(g => {
-    if (ancestors.has(g.id)) return true;
-    const visited = new Set<string>();
-    for (let node: T | undefined = g; node && !visited.has(node.id); node = parents.find(p => p.id === node?.parent_id)) {
-      if (node.parent_id === current.id) return true;
-      visited.add(node.id);
-    }
-    return false;
-  });
-}
-export function groupSetupLevel(target: GroupLevel, parentLevels: string[]): GroupLevel {
-  let level = target;
-  while (level !== "campus" && !parentLevels.includes(groupLevels[groupLevels.indexOf(level) - 1])) {
-    level = groupLevels[groupLevels.indexOf(level) - 1];
+export function formationPrompts<T extends AssociationGroup>(groups: T[]) {
+  const batches = new Map<string, { level: GroupLevel; parentId: string | null; children: T[] }>();
+  for (const group of groups) {
+    const index = groupLevels.indexOf(group.level as GroupLevel);
+    if (index <= 0) continue;
+    const level = groupLevels[index - 1];
+    const parent = groups.find(g => g.id === group.parent_id);
+    if (parent?.level === level) continue;
+    const key = `${level}:${group.parent_id ?? "standalone"}`;
+    const batch = batches.get(key) ?? { level, parentId: group.parent_id, children: [] };
+    batch.children.push(group); batches.set(key, batch);
   }
-  return level;
+  return [...batches.values()].filter(batch => batch.children.length >= 5);
 }
 export function capacityState(count: number) {
   if (count < 5) return { label: `${count}/5 · Growing`, status: "growing", alert: false };

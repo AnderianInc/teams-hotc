@@ -1,35 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { capacityState, childLevel, eligibleLeaders, householdSetupLevel, groupSetupLevel, setupParents } from "./groups";
+import { capacityState, childLevel, eligibleLeaders, associationParents, formationPrompts, groupLevels } from "./groups";
 
 describe("Life Group rules", () => {
-  it("creates a missing hub before the requested network", () => {
-    expect(groupSetupLevel("network", ["campus"])).toBe("hub");
-    expect(groupSetupLevel("network", ["campus", "hub"])).toBe("network");
+  it("allows each level to exist without any parent", () => {
+    for (const level of groupLevels) expect(associationParents([], level)).toEqual([]);
   });
-  it("creates hub and network before the requested community", () => {
-    expect(groupSetupLevel("community", ["campus"])).toBe("hub");
-    expect(groupSetupLevel("community", ["campus", "hub"])).toBe("network");
-    expect(groupSetupLevel("community", ["campus", "hub", "network"])).toBe("community");
+  it("allows a household directly under a campus and excludes lower or equal levels", () => {
+    const groups = groupLevels.map(level => ({ id: level, level, parent_id: null }));
+    expect(associationParents(groups, "household").map(g => g.level)).toEqual(["campus", "hub", "network", "community"]);
+    expect(associationParents(groups, "network").map(g => g.level)).toEqual(["campus", "hub"]);
   });
-  it("never reuses missing parents from an unrelated campus or sibling hub", () => {
-    const campus = { id: "campus", parent_id: null, level: "campus" };
-    const hub = { id: "hub", parent_id: "campus", level: "hub" };
-    const sibling = { id: "sibling", parent_id: "campus", level: "hub" };
-    const network = { id: "network", parent_id: "sibling", level: "network" };
-    const otherCampus = { id: "other", parent_id: null, level: "campus" };
-    const otherHub = { id: "other-hub", parent_id: "other", level: "hub" };
-    const parents = [campus, hub, sibling, network, otherCampus, otherHub];
-    expect(setupParents(parents, campus).map(g => g.id)).toEqual(["campus", "hub", "sibling", "network"]);
-    expect(setupParents(parents, hub).map(g => g.id)).toEqual(["campus", "hub"]);
-    expect(groupSetupLevel("community", setupParents(parents, hub).map(g => g.level))).toBe("network");
-    expect(groupSetupLevel("network", setupParents(parents, otherCampus).filter(g => g.id !== "other-hub").map(g => g.level))).toBe("hub");
+  it("prompts for a community when five standalone households are ready", () => {
+    const households = Array.from({ length: 5 }, (_, i) => ({ id: String(i), level: "household", parent_id: null }));
+    expect(formationPrompts(households)).toEqual([{ level: "community", parentId: null, children: households }]);
+    expect(formationPrompts(households.slice(0, 4))).toEqual([]);
   });
-  it("starts household setup at the first missing level without skipping parents", () => {
-    expect(householdSetupLevel([])).toBe("campus");
-    expect(householdSetupLevel(["campus"])).toBe("hub");
-    expect(householdSetupLevel(["campus", "hub"])).toBe("network");
-    expect(householdSetupLevel(["campus", "hub", "network"])).toBe("community");
-    expect(householdSetupLevel(["campus", "hub", "network", "community"])).toBe("household");
+  it("does not mix associations or repeat prompts for already formed groups", () => {
+    const households = Array.from({ length: 5 }, (_, i) => ({ id: String(i), level: "household", parent_id: "community" }));
+    expect(formationPrompts([...households, { id: "community", level: "community", parent_id: null }])).toEqual([]);
+    expect(formationPrompts(households.map((g, i) => ({ ...g, parent_id: i < 3 ? "campus-a" : "campus-b" })))).toEqual([]);
+  });
+  it("prompts at five communities, networks and hubs", () => {
+    for (const [level, next] of [["community", "network"], ["network", "hub"], ["hub", "campus"]]) {
+      expect(formationPrompts(Array.from({ length: 5 }, (_, i) => ({ id: String(i), level, parent_id: null })))[0]?.level).toBe(next);
+    }
   });
   it("follows campus, hub, network, community, household levels", () => {
     expect([childLevel("campus"), childLevel("hub"), childLevel("network"), childLevel("community"), childLevel("household")]).toEqual(["hub", "network", "community", "household", undefined]);
