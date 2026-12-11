@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { PersonPicker, GroupPerson } from "@/components/groups/PersonPicker";
@@ -103,8 +104,11 @@ export default function Groups() {
   };
   return <div className="mx-auto max-w-6xl space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="font-display text-2xl font-bold">Life & Affinity Groups</h1><p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Campuses, communities and belonging" : "My groups and leadership"}</p></div>
-      <div className="flex flex-wrap gap-2">{tab !== "affinity" && (isAdmin || manageableParents.length > 0) && <Button onClick={startHousehold}><Plus className="mr-2 h-4 w-4" />New household</Button>}
-      {((tab === "life" && (isAdmin || access?.can_manage) && (!currentLife || childLevel(currentLife.level as GroupLevel))) || (tab === "affinity" && isAdmin && !currentAffinity)) && <Button variant={tab === "life" ? "outline" : "default"} onClick={() => setEditor({ kind, parent: currentLife })}><Plus className="mr-2 h-4 w-4" />{tab === "affinity" ? "New affinity group" : `New ${currentLife ? childLevel(currentLife.level as GroupLevel) : "campus"}`}</Button>}</div>
+      {(isAdmin || manageableParents.length > 0) && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Add group"><Plus className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Add</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+        {groupLevels.map(level => { const parentLevel = groupLevels[groupLevels.indexOf(level) - 1]; const parents = manageableParents.filter(g => g.level === parentLevel); if (level === "campus" ? !isAdmin : parents.length === 0 && level !== "household") return null;
+          return <DropdownMenuItem key={level} className="capitalize" onSelect={() => level === "household" && parents.length === 0 ? startHousehold() : setEditor({ kind: "life", level, parent: currentLife?.level === parentLevel ? currentLife : parents.length === 1 ? parents[0] : undefined })}>{level}</DropdownMenuItem>; })}
+        {isAdmin && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setEditor({ kind: "affinity" })}>Affinity group</DropdownMenuItem></>}
+      </DropdownMenuContent></DropdownMenu>}
     </div>
     <Tabs value={tab} onValueChange={value => navigate(value)}><TabsList className="h-auto flex-wrap justify-start"><TabsTrigger value="life">Life Groups</TabsTrigger><TabsTrigger value="affinity">Affinity Groups</TabsTrigger>{isAdmin && <TabsTrigger value="unassigned">Unassigned members</TabsTrigger>}</TabsList></Tabs>
     {data.isLoading && <p className="text-muted-foreground">Loading groups…</p>}
