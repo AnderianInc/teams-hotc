@@ -22,7 +22,7 @@
 - Team service contributions use shared instance slots and explicit roster slot links; exact unique role matches synchronize drafts, while published content stays unchanged.
 - Weekly service automation uses managed authenticated callbacks, editable app settings and an Events-owned reminder template/workflow; delivery claims prevent repeat admin reminders.
 - Life Groups use a fixed parent-level tree with scoped database helpers; only parent leadership appoints lower leaders, preventing self-promotion and cross-campus access.
-- Household setup explicitly saves each missing parent level before continuing, and reads back the created household before member assignment; this preserves the fixed hierarchy without hidden group creation.
+- Group setup explicitly saves each missing parent level up to the requested level, scopes parent choices to the selected branch and its ancestors, and reads back each created group; this preserves the hierarchy without hidden creation or unrelated-branch assignments.
 - Group memberships use canonical attendee/profile person keys; linked profiles resolve to attendees so one person cannot occupy two households through two directory identities.
 - Groups expose directory names through authorized paginated RPCs, not widened directory policies; personal contact details and pastoral notes remain outside group membership data.
 - Affinity metadata is discoverable only to recognized members (role, team, or directory-linked profile), but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.

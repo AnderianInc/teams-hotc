@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from "@/components/ui/badge";
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { PersonPicker, GroupPerson } from "@/components/groups/PersonPicker";
-import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels } from "@/lib/groups";
+import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, groupSetupLevel, setupParents } from "@/lib/groups";
 import { toast } from "sonner";
 import { Plus, ChevronRight, UsersRound, Pencil, Search, AlertTriangle, ChevronLeft } from "lucide-react";
 
@@ -81,11 +81,11 @@ export default function Groups() {
   const countFor = (g: LifeGroup) => g.level === "household" ? data.data?.memberships.filter(m => m.household_id === g.id).length ?? 0 : life.filter(c => c.parent_id === g.id).length;
   const alerts = life.filter(g => accessFor(g.id)?.can_manage && countFor(g) > 5);
   const manageableParents = life.filter(g => g.level !== "household" && (isAdmin || accessFor(g.id)?.can_manage));
+  const creationParents = setupParents(manageableParents, currentLife);
   const startLevel = (target: GroupLevel) => {
-    let level = target;
-    while (level !== "campus" && !manageableParents.some(g => g.level === groupLevels[groupLevels.indexOf(level) - 1])) level = groupLevels[groupLevels.indexOf(level) - 1];
+    const level = groupSetupLevel(target, creationParents.map(g => g.level));
     const parentLevel = groupLevels[groupLevels.indexOf(level) - 1];
-    const candidates = manageableParents.filter(g => g.level === parentLevel);
+    const candidates = creationParents.filter(g => g.level === parentLevel);
     const parent = currentLife?.level === parentLevel ? currentLife : candidates.length === 1 ? candidates[0] : undefined;
     setEditor({ kind: "life", level, parent, householdSetup: level !== target, target });
   };
@@ -142,7 +142,7 @@ export default function Groups() {
         {!data.isLoading && !data.error && visible.length === 0 && <EmptyState label={search ? "No matching groups" : kind === "life" ? currentLife ? `No ${childLevel(currentLife.level as GroupLevel)} groups yet` : isAdmin ? "No campuses yet" : "No Life Group assignment yet" : "No Affinity Groups yet"} />}
       </>}
     </>}
-    {editor && <GroupEditor key={`${editor.group?.id ?? "new"}-${editor.level ?? editor.parent?.id ?? editor.kind}`} editor={editor} life={life} access={accessFor(editor.group?.id)} accessFor={accessFor} onClose={() => setEditor(undefined)} onSaved={refresh} onCreated={group => {
+    {editor && <GroupEditor key={`${editor.group?.id ?? "new"}-${editor.level ?? editor.kind}-${editor.parent?.id ?? "choose"}`} editor={editor} life={life} creationParents={creationParents} access={accessFor(editor.group?.id)} accessFor={accessFor} onClose={() => setEditor(undefined)} onSaved={refresh} onCreated={group => {
       if (editor.householdSetup && group.level !== (editor.target ?? "household")) setEditor({ kind: "life", parent: group, level: childLevel(group.level as GroupLevel), householdSetup: childLevel(group.level as GroupLevel) !== (editor.target ?? "household"), target: editor.target });
       else { setEditor(undefined); navigate("life", group.id); }
     }} isAdmin={isAdmin} />}
@@ -156,14 +156,15 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
 }
 function EmptyState({ label }: { label: string }) { return <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground"><UsersRound className="h-8 w-8" /><p>{label}</p></div>; }
 
-function GroupEditor({ editor, life, access, accessFor, onClose, onSaved, onCreated, isAdmin }: { editor: Editor; life: LifeGroup[]; access?: Access; accessFor: (id?: string) => Access | undefined; onClose: () => void; onSaved: () => Promise<unknown>; onCreated: (group: LifeGroup) => void; isAdmin: boolean }) {
+function GroupEditor({ editor, life, creationParents, access, accessFor, onClose, onSaved, onCreated, isAdmin }: { editor: Editor; life: LifeGroup[]; creationParents: LifeGroup[]; access?: Access; accessFor: (id?: string) => Access | undefined; onClose: () => void; onSaved: () => Promise<unknown>; onCreated: (group: LifeGroup) => void; isAdmin: boolean }) {
   const existingLife = editor.kind === "life" ? editor.group as LifeGroup | undefined : undefined;
   const existingAffinity = editor.kind === "affinity" ? editor.group as AffinityGroup | undefined : undefined;
   const level = (existingLife?.level ?? editor.level ?? (editor.parent ? childLevel(editor.parent.level as GroupLevel) : "campus")) as GroupLevel;
   const [parentId, setParentId] = useState(editor.parent?.id ?? "");
   const parentLevel = groupLevels[groupLevels.indexOf(level) - 1];
-  const parents = life.filter(g => g.level === parentLevel && (isAdmin || accessFor(g.id)?.can_manage));
-  const continuesSetup = editor.householdSetup && level !== "household";
+  const parents = creationParents.filter(g => g.level === parentLevel);
+  const target = editor.target ?? "household";
+  const continuesSetup = editor.householdSetup && level !== target;
   const [name, setName] = useState(editor.group?.name ?? "");
   const [category, setCategory] = useState(existingAffinity?.category ?? "");
   const [description, setDescription] = useState(existingAffinity?.description ?? "");
@@ -198,7 +199,7 @@ function GroupEditor({ editor, life, access, accessFor, onClose, onSaved, onCrea
       await onSaved(); toast.success("Group saved"); onClose();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save group"); } finally { setSaving(false); }
   };
-  return <Dialog open onOpenChange={v => { if (!v && !saving) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editor.group ? "Edit" : "New"} {editor.kind === "life" ? level : "affinity group"}</DialogTitle><DialogDescription>{continuesSetup ? `Create this ${level} first, then continue to your household. Campus → Hub → Network → Community → Household.` : editor.parent?.name ?? editor.group?.name ?? "Group details"}</DialogDescription></DialogHeader>
+  return <Dialog open onOpenChange={v => { if (!v && !saving) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editor.group ? "Edit" : "New"} {editor.kind === "life" ? level : "affinity group"}</DialogTitle><DialogDescription>{continuesSetup ? `Create this ${level} first, then continue to your ${target}.` : editor.parent?.name ?? editor.group?.name ?? "Group details"}</DialogDescription></DialogHeader>
     {editor.kind === "life" && !editor.group && level !== "campus" && <div className="space-y-2"><Label className="capitalize">{parentLevel}</Label><Select value={parentId} onValueChange={setParentId}><SelectTrigger aria-label={`Parent ${parentLevel}`}><SelectValue placeholder={`Choose ${parentLevel}`} /></SelectTrigger><SelectContent>{parents.map(g => <SelectItem key={g.id} value={g.id}>{g.name} {life.find(p => p.id === g.parent_id)?.name ? `· ${life.find(p => p.id === g.parent_id)?.name}` : ""}</SelectItem>)}</SelectContent></Select></div>}
     <div className="space-y-4"><div className="space-y-2"><Label htmlFor="group-name">Name</Label><Input id="group-name" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></div>
       {editor.kind === "affinity" && <><div className="space-y-2"><Label htmlFor="group-category">Category</Label><Input id="group-category" value={category} onChange={e => setCategory(e.target.value)} maxLength={80} list="affinity-categories" /><datalist id="affinity-categories">{["Singles", "Married", "Empty nesters", "Professionals"].map(v => <option key={v} value={v} />)}</datalist></div><div className="space-y-2"><Label htmlFor="group-description">Description</Label><Textarea id="group-description" value={description} onChange={e => setDescription(e.target.value)} maxLength={2000} /></div></>}

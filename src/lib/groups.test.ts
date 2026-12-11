@@ -1,7 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { capacityState, childLevel, eligibleLeaders, householdSetupLevel } from "./groups";
+import { capacityState, childLevel, eligibleLeaders, householdSetupLevel, groupSetupLevel, setupParents } from "./groups";
 
 describe("Life Group rules", () => {
+  it("creates a missing hub before the requested network", () => {
+    expect(groupSetupLevel("network", ["campus"])).toBe("hub");
+    expect(groupSetupLevel("network", ["campus", "hub"])).toBe("network");
+  });
+  it("creates hub and network before the requested community", () => {
+    expect(groupSetupLevel("community", ["campus"])).toBe("hub");
+    expect(groupSetupLevel("community", ["campus", "hub"])).toBe("network");
+    expect(groupSetupLevel("community", ["campus", "hub", "network"])).toBe("community");
+  });
+  it("never reuses missing parents from an unrelated campus or sibling hub", () => {
+    const campus = { id: "campus", parent_id: null, level: "campus" };
+    const hub = { id: "hub", parent_id: "campus", level: "hub" };
+    const sibling = { id: "sibling", parent_id: "campus", level: "hub" };
+    const network = { id: "network", parent_id: "sibling", level: "network" };
+    const otherCampus = { id: "other", parent_id: null, level: "campus" };
+    const otherHub = { id: "other-hub", parent_id: "other", level: "hub" };
+    const parents = [campus, hub, sibling, network, otherCampus, otherHub];
+    expect(setupParents(parents, campus).map(g => g.id)).toEqual(["campus", "hub", "sibling", "network"]);
+    expect(setupParents(parents, hub).map(g => g.id)).toEqual(["campus", "hub"]);
+    expect(groupSetupLevel("community", setupParents(parents, hub).map(g => g.level))).toBe("network");
+    expect(groupSetupLevel("network", setupParents(parents, otherCampus).filter(g => g.id !== "other-hub").map(g => g.level))).toBe("hub");
+  });
   it("starts household setup at the first missing level without skipping parents", () => {
     expect(householdSetupLevel([])).toBe("campus");
     expect(householdSetupLevel(["campus"])).toBe("hub");

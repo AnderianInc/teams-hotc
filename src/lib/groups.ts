@@ -13,6 +13,28 @@ export function householdSetupLevel(parentLevels: GroupLevel[]): GroupLevel {
   }
   return "campus";
 }
+type SetupGroup = { id: string; parent_id: string | null; level: string };
+export function setupParents<T extends SetupGroup>(parents: T[], current?: T): T[] {
+  if (!current) return parents;
+  const ancestors = new Set<string>();
+  for (let node: T | undefined = current; node && !ancestors.has(node.id); node = parents.find(g => g.id === node?.parent_id)) ancestors.add(node.id);
+  return parents.filter(g => {
+    if (ancestors.has(g.id)) return true;
+    const visited = new Set<string>();
+    for (let node: T | undefined = g; node && !visited.has(node.id); node = parents.find(p => p.id === node?.parent_id)) {
+      if (node.parent_id === current.id) return true;
+      visited.add(node.id);
+    }
+    return false;
+  });
+}
+export function groupSetupLevel(target: GroupLevel, parentLevels: string[]): GroupLevel {
+  let level = target;
+  while (level !== "campus" && !parentLevels.includes(groupLevels[groupLevels.indexOf(level) - 1])) {
+    level = groupLevels[groupLevels.indexOf(level) - 1];
+  }
+  return level;
+}
 export function capacityState(count: number) {
   if (count < 5) return { label: `${count}/5 · Growing`, status: "growing", alert: false };
   if (count === 5) return { label: "5/5 · Target reached", status: "target", alert: false };

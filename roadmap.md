@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current — Network and Community missing-parent setup
+- [x] Verify signed-in Network and Community creation through missing parents, correct branch selection, and cleanup (desktop Network and mobile Community saved/read back; nine temporary groups removed)
+- [x] Correct setup issues and run focused regression tests (selected-branch parent choices, requested-level prompts; nine tests passed)
+
 ## Current — Household setup and navigation
 - [x] Move Life & Affinity Groups beside Org Chart in the lower menu
 - [x] Add guided household creation through missing hierarchy levels and verify member assignment (signed-in creation/readback passed; temporary records removed; six rule tests passed)
