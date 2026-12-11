@@ -11,6 +11,10 @@ type AssociationGroup = { id: string; parent_id: string | null; level: string };
 export function associationParents<T extends AssociationGroup>(groups: T[], level: GroupLevel, id?: string): T[] {
   return groups.filter(g => g.id !== id && groupLevels.indexOf(g.level as GroupLevel) < groupLevels.indexOf(level));
 }
+export function structuralChildren<T extends AssociationGroup>(groups: T[], group: T): T[] {
+  const expectedLevel = childLevel(group.level as GroupLevel);
+  return groups.filter(candidate => candidate.parent_id === group.id && candidate.level === expectedLevel);
+}
 export function formationPrompts<T extends AssociationGroup>(groups: T[]) {
   const batches = new Map<string, { level: GroupLevel; parentId: string | null; children: T[] }>();
   for (const group of groups) {

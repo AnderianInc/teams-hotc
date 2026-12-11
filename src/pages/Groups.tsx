@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { PersonPicker, GroupPerson } from "@/components/groups/PersonPicker";
-import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, associationParents, formationPrompts } from "@/lib/groups";
+import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, associationParents, formationPrompts, structuralChildren } from "@/lib/groups";
 import { toast } from "sonner";
 import { Plus, ChevronRight, UsersRound, Pencil, Search, AlertTriangle, ChevronLeft, Trash2 } from "lucide-react";
 
@@ -81,7 +81,7 @@ export default function Groups() {
   for (let node = currentLife; node; node = life.find(g => g.id === node?.parent_id)) trail.unshift(node);
   const children = currentLife ? life.filter(g => g.parent_id === currentLife.id) : life.filter(g => levelFilter === "all" || levelFilter === "standalone" ? levelFilter !== "standalone" || !g.parent_id : g.level === levelFilter);
   const visible = (kind === "life" ? children : affinity).filter(g => g.name.toLowerCase().includes(search.toLowerCase()));
-  const countFor = (g: LifeGroup) => g.level === "household" ? data.data?.memberships.filter(m => m.household_id === g.id).length ?? 0 : life.filter(c => c.parent_id === g.id).length;
+  const countFor = (g: LifeGroup) => g.level === "household" ? data.data?.memberships.filter(m => m.household_id === g.id).length ?? 0 : structuralChildren(life, g).length;
   const alerts = life.filter(g => accessFor(g.id)?.can_manage && countFor(g) > 5);
   const manageableParents = life.filter(g => g.level !== "household" && (isAdmin || accessFor(g.id)?.can_manage));
   const creationParents = manageableParents;

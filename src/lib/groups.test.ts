@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacityState, childLevel, eligibleLeaders, associationParents, formationPrompts, groupLevels } from "./groups";
+import { capacityState, childLevel, eligibleLeaders, associationParents, formationPrompts, groupLevels, structuralChildren } from "./groups";
 
 describe("Life Group rules", () => {
   it("allows each level to exist without any parent", () => {
@@ -27,6 +27,25 @@ describe("Life Group rules", () => {
   });
   it("follows campus, hub, network, community, household levels", () => {
     expect([childLevel("campus"), childLevel("hub"), childLevel("network"), childLevel("community"), childLevel("household")]).toEqual(["hub", "network", "community", "household", undefined]);
+  });
+  it("counts only hubs toward campus capacity when a household is linked directly", () => {
+    const campus = { id: "campus", level: "campus", parent_id: null };
+    const household = { id: "household", level: "household", parent_id: "campus" };
+    expect(structuralChildren([campus, household], campus)).toEqual([]);
+    const hub = { id: "hub", level: "hub", parent_id: "campus" };
+    expect(structuralChildren([campus, household, hub], campus)).toEqual([hub]);
+  });
+  it("counts only the immediate structural level at every upper tier", () => {
+    const groups = [
+      { id: "hub", level: "hub", parent_id: null },
+      { id: "network", level: "network", parent_id: "hub" },
+      { id: "community", level: "community", parent_id: "network" },
+      { id: "household", level: "household", parent_id: "community" },
+      { id: "direct-household", level: "household", parent_id: "hub" },
+    ];
+    expect(structuralChildren(groups, groups[0]).map(g => g.id)).toEqual(["network"]);
+    expect(structuralChildren(groups, groups[1]).map(g => g.id)).toEqual(["community"]);
+    expect(structuralChildren(groups, groups[2]).map(g => g.id)).toEqual(["household"]);
   });
   it("targets five members including the household leader", () => {
     expect(capacityState(5).status).toBe("target");

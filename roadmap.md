@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current — Structural Life Group capacity
+- [x] Count only the immediate structural child level, even when cross-level associations exist
+- [x] Verify campus, hub, network and community capacity rules in tests and the signed-in UI
+
 ## Current — Group membership and leadership selection
 - [x] Exclude household-assigned people and allow multi-member assignment
 - [x] Derive upper-level leadership membership from directly associated lower-level leaders
