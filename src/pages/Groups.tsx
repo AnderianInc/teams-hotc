@@ -105,7 +105,7 @@ export default function Groups() {
   return <div className="mx-auto max-w-6xl space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="font-display text-2xl font-bold">Life & Affinity Groups</h1><p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Campuses, communities and belonging" : "My groups and leadership"}</p></div>
       {(isAdmin || manageableParents.length > 0) && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Add group"><Plus className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Add</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-        {groupLevels.map(level => { const parentLevel = groupLevels[groupLevels.indexOf(level) - 1]; const parents = manageableParents.filter(g => g.level === parentLevel); if (level === "campus" ? !isAdmin : parents.length === 0 && level !== "household") return null;
+        {[...groupLevels].reverse().map(level => { const parentLevel = groupLevels[groupLevels.indexOf(level) - 1]; const parents = manageableParents.filter(g => g.level === parentLevel); if (level === "campus" ? !isAdmin : parents.length === 0 && level !== "household") return null;
           return <DropdownMenuItem key={level} className="capitalize" onSelect={() => level === "household" && parents.length === 0 ? startHousehold() : setEditor({ kind: "life", level, parent: currentLife?.level === parentLevel ? currentLife : parents.length === 1 ? parents[0] : undefined })}>{level}</DropdownMenuItem>; })}
         {isAdmin && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setEditor({ kind: "affinity" })}>Affinity group</DropdownMenuItem></>}
       </DropdownMenuContent></DropdownMenu>}
