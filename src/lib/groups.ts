@@ -33,13 +33,9 @@ type SequenceGroup = { name: string; level: string; created_at?: string | null }
 export function nextLifeGroupName<T extends SequenceGroup>(groups: T[], level: GroupLevel): string {
   const sameLevel = groups.filter(group => group.level === level);
   const latest = sameLevel.reduce<T | undefined>((newest, group) => !newest || (group.created_at ?? "") >= (newest.created_at ?? "") ? group : newest, undefined);
-  const fallback = `${level[0].toUpperCase()}${level.slice(1)} ${String(sameLevel.length + 1).padStart(3, "0")}`;
-  if (!latest) return fallback;
-  const sequence = latest.name.match(/^(.*\D)?(\d+)(\D*)$/);
-  if (!sequence) return fallback;
-  const [, prefix = "", digits, suffix] = sequence;
-  const next = String(BigInt(digits) + 1n).padStart(digits.length, "0");
-  return `${prefix}${next}${suffix}`;
+  const sequence = latest?.name.match(/^(.*\D)?(\d+)(\D*)$/);
+  const next = sequence ? BigInt(sequence[2]) + 1n : BigInt(sameLevel.length + 1);
+  return `${level.toUpperCase()} A${String(next).padStart(4, "0")}`;
 }
 export function capacityState(count: number) {
   if (count < 5) return { label: `${count}/5 · Growing`, status: "growing", alert: false };

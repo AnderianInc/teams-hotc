@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current — Standard Life Group name format
+- [x] Use uppercase LEVEL A0001 suggestions for every Life Group level
+- [x] Verify the next household suggestion is HOUSEHOLD A0004
+
 ## Current — Sequential Life Group names
 - [x] Suggest the next name from the newest group at the selected level
 - [x] Preserve existing numeric patterns and keep suggestions editable
