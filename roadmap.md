@@ -1,9 +1,9 @@
+# Roadmap
+
 ## Current — Group membership and leadership selection
 - [x] Exclude household-assigned people and allow multi-member assignment
 - [x] Derive upper-level leadership membership from directly associated lower-level leaders
 - [x] Verify direct household-to-campus association and signed-in multi-select workflows (30 tests passed; two-person assignment, exclusion, direct campus association and derived leadership checked; temporary records removed)
-
-# Roadmap
 
 ## Current — Flexible Life Group associations
 - [x] Enable independent levels, authorized reassignment, and deletion preserving child groups
