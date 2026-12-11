@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { capacityState, childLevel, eligibleLeaders } from "./groups";
+import { capacityState, childLevel, eligibleLeaders, householdSetupLevel } from "./groups";
 
 describe("Life Group rules", () => {
+  it("starts household setup at the first missing level without skipping parents", () => {
+    expect(householdSetupLevel([])).toBe("campus");
+    expect(householdSetupLevel(["campus"])).toBe("hub");
+    expect(householdSetupLevel(["campus", "hub"])).toBe("network");
+    expect(householdSetupLevel(["campus", "hub", "network"])).toBe("community");
+    expect(householdSetupLevel(["campus", "hub", "network", "community"])).toBe("household");
+  });
   it("follows campus, hub, network, community, household levels", () => {
     expect([childLevel("campus"), childLevel("hub"), childLevel("network"), childLevel("community"), childLevel("household")]).toEqual(["hub", "network", "community", "household", undefined]);
   });

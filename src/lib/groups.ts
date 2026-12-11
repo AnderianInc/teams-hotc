@@ -7,6 +7,12 @@ export const affinityCategorySchema = z.string().trim().min(1, "Enter a category
 export function childLevel(level: GroupLevel): GroupLevel | undefined {
   return groupLevels[groupLevels.indexOf(level) + 1];
 }
+export function householdSetupLevel(parentLevels: GroupLevel[]): GroupLevel {
+  for (const level of ["community", "network", "hub", "campus"] as const) {
+    if (parentLevels.includes(level)) return childLevel(level) ?? "household";
+  }
+  return "campus";
+}
 export function capacityState(count: number) {
   if (count < 5) return { label: `${count}/5 · Growing`, status: "growing", alert: false };
   if (count === 5) return { label: "5/5 · Target reached", status: "target", alert: false };

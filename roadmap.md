@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current — Household setup and navigation
+- [x] Move Life & Affinity Groups beside Org Chart in the lower menu
+- [x] Add guided household creation through missing hierarchy levels and verify member assignment (signed-in creation/readback passed; temporary records removed; six rule tests passed)
+
 ## Current — Bridge usability and AirPrint landscape
 - [x] Return AirPrint labels to landscape (104 × 62 mm pages)
 - [x] Open status always goes to the bridge, never back into the app

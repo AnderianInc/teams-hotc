@@ -107,21 +107,6 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Community</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <NavLink to="/groups" activeClassName="bg-sidebar-accent text-sidebar-accent-foreground">
-                    <UsersRound className="h-4 w-4" />
-                    <span>Life & Affinity Groups</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
         {isAdmin && (
           <SidebarGroup>
             <SidebarGroupLabel>Administration</SidebarGroupLabel>
@@ -212,6 +197,14 @@ export function AppSidebar() {
 
       <SidebarFooter className="p-2">
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <NavLink to="/groups" activeClassName="bg-sidebar-accent text-sidebar-accent-foreground">
+                <UsersRound className="h-4 w-4" />
+                <span>Life & Affinity Groups</span>
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
               <NavLink to="/org-chart" activeClassName="bg-sidebar-accent text-sidebar-accent-foreground">
