@@ -16,13 +16,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from "@/components/ui/badge";
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { PersonPicker, GroupPerson } from "@/components/groups/PersonPicker";
-import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels, householdSetupLevel } from "@/lib/groups";
+import { affinityCategorySchema, capacityState, childLevel, eligibleLeaders, GroupLevel, groupNameSchema, groupLevels } from "@/lib/groups";
 import { toast } from "sonner";
 import { Plus, ChevronRight, UsersRound, Pencil, Search, AlertTriangle, ChevronLeft } from "lucide-react";
 
 type LifeGroup = Tables<"life_groups">;
 type AffinityGroup = Tables<"affinity_groups">;
-type Editor = { kind: "life" | "affinity"; group?: LifeGroup | AffinityGroup; parent?: LifeGroup; level?: GroupLevel; householdSetup?: boolean };
+type Editor = { kind: "life" | "affinity"; group?: LifeGroup | AffinityGroup; parent?: LifeGroup; level?: GroupLevel; householdSetup?: boolean; target?: GroupLevel };
 type Access = { id: string; kind: string; can_manage: boolean; can_appoint: boolean; leader_name: string | null };
 async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
   const rows: T[] = [];
@@ -81,11 +81,13 @@ export default function Groups() {
   const countFor = (g: LifeGroup) => g.level === "household" ? data.data?.memberships.filter(m => m.household_id === g.id).length ?? 0 : life.filter(c => c.parent_id === g.id).length;
   const alerts = life.filter(g => accessFor(g.id)?.can_manage && countFor(g) > 5);
   const manageableParents = life.filter(g => g.level !== "household" && (isAdmin || accessFor(g.id)?.can_manage));
-  const startHousehold = () => {
-    const level = householdSetupLevel(manageableParents.map(g => g.level as GroupLevel));
+  const startLevel = (target: GroupLevel) => {
+    let level = target;
+    while (level !== "campus" && !manageableParents.some(g => g.level === groupLevels[groupLevels.indexOf(level) - 1])) level = groupLevels[groupLevels.indexOf(level) - 1];
     const parentLevel = groupLevels[groupLevels.indexOf(level) - 1];
     const candidates = manageableParents.filter(g => g.level === parentLevel);
-    setEditor({ kind: "life", level, parent: candidates.length === 1 ? candidates[0] : undefined, householdSetup: true });
+    const parent = currentLife?.level === parentLevel ? currentLife : candidates.length === 1 ? candidates[0] : undefined;
+    setEditor({ kind: "life", level, parent, householdSetup: level !== target, target });
   };
   const run = async (operation: () => PromiseLike<{ error: { message: string } | null }>, success: string) => {
     setSaving(true);
@@ -105,8 +107,7 @@ export default function Groups() {
   return <div className="mx-auto max-w-6xl space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="font-display text-2xl font-bold">Life & Affinity Groups</h1><p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Campuses, communities and belonging" : "My groups and leadership"}</p></div>
       {(isAdmin || manageableParents.length > 0) && <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="Add group"><Plus className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Add</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-        {[...groupLevels].reverse().map(level => { const parentLevel = groupLevels[groupLevels.indexOf(level) - 1]; const parents = manageableParents.filter(g => g.level === parentLevel); if (level === "campus" ? !isAdmin : parents.length === 0 && level !== "household") return null;
-          return <DropdownMenuItem key={level} className="capitalize" onSelect={() => level === "household" && parents.length === 0 ? startHousehold() : setEditor({ kind: "life", level, parent: currentLife?.level === parentLevel ? currentLife : parents.length === 1 ? parents[0] : undefined })}>{level}</DropdownMenuItem>; })}
+        {[...groupLevels].reverse().filter(level => level !== "campus" || isAdmin).map(level => <DropdownMenuItem key={level} className="capitalize" onSelect={() => startLevel(level)}>{level}</DropdownMenuItem>)}
         {isAdmin && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setEditor({ kind: "affinity" })}>Affinity group</DropdownMenuItem></>}
       </DropdownMenuContent></DropdownMenu>}
     </div>
@@ -142,7 +143,7 @@ export default function Groups() {
       </>}
     </>}
     {editor && <GroupEditor key={`${editor.group?.id ?? "new"}-${editor.level ?? editor.parent?.id ?? editor.kind}`} editor={editor} life={life} access={accessFor(editor.group?.id)} accessFor={accessFor} onClose={() => setEditor(undefined)} onSaved={refresh} onCreated={group => {
-      if (editor.householdSetup && group.level !== "household") setEditor({ kind: "life", parent: group, level: childLevel(group.level as GroupLevel), householdSetup: true });
+      if (editor.householdSetup && group.level !== (editor.target ?? "household")) setEditor({ kind: "life", parent: group, level: childLevel(group.level as GroupLevel), householdSetup: childLevel(group.level as GroupLevel) !== (editor.target ?? "household"), target: editor.target });
       else { setEditor(undefined); navigate("life", group.id); }
     }} isAdmin={isAdmin} />}
     <Dialog open={adding} onOpenChange={v => { if (!saving) setAdding(v); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>Assign member</DialogTitle><DialogDescription>{tab === "unassigned" ? "Choose a household." : current?.name}</DialogDescription></DialogHeader>{tab !== "unassigned" && <PersonPicker groupId={selectedId ?? undefined} kind={kind} selectedKey={person?.person_key} onSelect={setPerson} />}{person && <div className="space-y-2"><p className="font-medium">{person.display_name}</p>{kind === "life" && person.household_id && <p className="text-sm text-muted-foreground">Current household: {life.find(g => g.id === person.household_id)?.name ?? "Assigned"}. Saving moves this member.</p>}</div>}{tab === "unassigned" && <Select value={destination} onValueChange={setDestination}><SelectTrigger aria-label="Household"><SelectValue placeholder="Choose household" /></SelectTrigger><SelectContent>{life.filter(g => g.level === "household").map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select>}<DialogFooter><Button variant="outline" disabled={saving} onClick={() => setAdding(false)}>Cancel</Button><Button disabled={saving || !person || tab === "unassigned" && !destination} onClick={assign}>{saving ? "Saving…" : "Save assignment"}</Button></DialogFooter></DialogContent></Dialog>
