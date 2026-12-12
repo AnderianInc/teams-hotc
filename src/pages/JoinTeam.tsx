@@ -2,66 +2,70 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, CheckCircle2, Sparkles } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Compass, CheckCircle2, Heart, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type Team = { id: string; name: string; slug: string };
+type Match = { firstName: string; lastInitial: string };
+
+const COMMITMENTS = [
+  "Agree with and uphold the beliefs and values of House of Transformation Church.",
+  "Show up when I am scheduled, and communicate early when I can't.",
+  "Serve with humility, putting people and the community before position.",
+  "Go through our in-house discipleship program for a deeper walk with God.",
+];
 
 export default function JoinTeam() {
   const [teams, setTeams] = useState<Team[]>([]);
-  const [submitted, setSubmitted] = useState(false);
+  const [contact, setContact] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [needsName, setNeedsName] = useState(false);
+  const [match, setMatch] = useState<Match | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [preferredTeamIds, setPreferredTeamIds] = useState<string[]>([]);
+  const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    note: "",
-    smsOptIn: false,
-  });
-  const [preferredTeamIds, setPreferredTeamIds] = useState<string[]>([]);
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    supabase
-      .from("teams")
-      .select("id, name, slug")
-      .neq("slug", "staff")
-      .order("name")
+    supabase.from("teams").select("id, name, slug").neq("slug", "staff").order("name")
       .then(({ data }) => setTeams((data as Team[]) || []));
   }, []);
 
-  const update = (field: keyof typeof form, value: string | boolean) =>
-    setForm((p) => ({ ...p, [field]: value }));
+  const call = async (body: Record<string, unknown>) => {
+    const { data, error: fnError } = await supabase.functions.invoke("register-volunteer-interest", {
+      body: { contact, firstName, lastName, ...body },
+    });
+    if (fnError) throw fnError;
+    if ((data as any)?.error) throw new Error((data as any).error);
+    return data as any;
+  };
 
-  const toggleTeam = (id: string) =>
-    setPreferredTeamIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const lookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    if (!form.email && !form.phone) {
-      setError("Please provide an email or phone number so we can reach you.");
-      return;
-    }
+    setError(""); setNotFound(false); setMatch(null);
     setLoading(true);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("register-volunteer-interest", {
-        body: { ...form, preferredTeamIds },
-      });
-      if (fnError) throw fnError;
-      if ((data as any)?.error) throw new Error((data as any).error);
+      const res = await call({ mode: "lookup" });
+      if (res.found) { setMatch({ firstName: res.firstName, lastInitial: res.lastInitial }); setNeedsName(false); }
+      else if (res.ambiguous) setNeedsName(true);
+      else setNotFound(true);
+    } catch (err: any) { setError(err.message || "Something went wrong. Please try again."); }
+    finally { setLoading(false); }
+  };
+
+  const submit = async () => {
+    setError(""); setLoading(true);
+    try {
+      await call({ mode: "submit", preferredTeamIds, covenantAccepted: accepted });
       setSubmitted(true);
-    } catch (err: any) {
-      setError(err.message || "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    } catch (err: any) { setError(err.message || "Something went wrong. Please try again."); }
+    finally { setLoading(false); }
   };
 
   if (submitted) {
@@ -74,14 +78,10 @@ export default function JoinTeam() {
                 <CheckCircle2 className="h-8 w-8 text-accent-foreground" />
               </div>
             </div>
-            <h2 className="text-2xl font-display font-bold">You're on the list!</h2>
+            <h2 className="text-2xl font-display font-bold">Welcome to the mission, {match?.firstName}!</h2>
             <p className="text-muted-foreground">
-              Thanks for stepping up to serve. Someone from our team will reach out about training and next steps.
+              Thank you for committing to serve our community with HOTC. Someone from our team will reach out about discipleship and next steps.
             </p>
-            <div className="flex items-center justify-center gap-2 text-muted-foreground pt-4">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm">Welcome to the team!</span>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -94,97 +94,83 @@ export default function JoinTeam() {
         <CardHeader className="text-center space-y-2">
           <div className="flex justify-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-              <Users className="h-6 w-6 text-primary-foreground" />
+              <Compass className="h-6 w-6 text-primary-foreground" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-display">Join the Team</CardTitle>
+          <CardTitle className="text-2xl font-display">Join the Mission</CardTitle>
           <CardDescription>
-            Ready to serve at House of Transformation Church? Tell us a bit about yourself.
+            You've been walking with us for a while — now we invite you to commit to serving our community on this journey with House of Transformation Church.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="firstName">First Name *</Label>
-                <Input id="firstName" value={form.firstName} onChange={(e) => update("firstName", e.target.value)} required maxLength={50} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name *</Label>
-                <Input id="lastName" value={form.lastName} onChange={(e) => update("lastName", e.target.value)} required maxLength={50} />
+        <CardContent className="space-y-5">
+          <form onSubmit={lookup} className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="contact">Find yourself in our church family</Label>
+              <div className="flex gap-2">
+                <Input id="contact" value={contact} onChange={(e) => { setContact(e.target.value); setMatch(null); setNotFound(false); }}
+                  placeholder="Email or phone you gave us" maxLength={255} required />
+                <Button type="submit" variant="outline" disabled={loading}><Search className="h-4 w-4 mr-1" />Find me</Button>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" maxLength={255} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input id="phone" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="(555) 123-4567" maxLength={20} />
-            </div>
-
-            {teams.length > 0 && (
+            {needsName && !match && (
               <div className="space-y-2">
-                <Label>Any teams you're especially interested in? <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                <div className="flex flex-wrap gap-2">
-                  {teams.map((t) => {
-                    const active = preferredTeamIds.includes(t.id);
-                    return (
-                      <button
-                        type="button"
-                        key={t.id}
-                        onClick={() => toggleTeam(t.id)}
-                        className="focus:outline-none"
-                      >
-                        <Badge variant={active ? "default" : "outline"} className="cursor-pointer">
-                          {t.name}
-                        </Badge>
-                      </button>
-                    );
-                  })}
+                <p className="text-xs text-muted-foreground">More than one person shares this contact. Please add your name.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input aria-label="First name" placeholder="First name" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={50} />
+                  <Input aria-label="Last name" placeholder="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={50} />
                 </div>
               </div>
             )}
-
-            <div className="space-y-2">
-              <Label htmlFor="note">Anything else? <span className="text-muted-foreground text-xs">(optional)</span></Label>
-              <Textarea
-                id="note"
-                value={form.note}
-                onChange={(e) => update("note", e.target.value)}
-                placeholder="Why you'd like to serve, gifts you'd bring, availability…"
-                maxLength={1000}
-                rows={3}
-              />
-            </div>
-
-            <div className="rounded-md border-2 border-primary/30 bg-muted/30 p-4 space-y-2">
-              <div className="text-sm font-semibold">Text message (SMS) consent</div>
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 accent-primary"
-                  checked={form.smsOptIn}
-                  onChange={(e) => update("smsOptIn", e.target.checked)}
-                  disabled={!form.phone}
-                />
-                <span className="text-xs leading-snug">
-                  Yes, I agree to receive recurring <strong>text messages (SMS)</strong> from House of Transformation Church
-                  about volunteering, training, and team scheduling. Msg frequency varies. Msg & data rates may apply.
-                  Reply <strong>HELP</strong> for help, <strong>STOP</strong> to unsubscribe. See our{" "}
-                  <a href="/sms-policy" target="_blank" rel="noopener" className="text-primary underline">SMS Terms</a>.
-                </span>
-              </label>
-              {!form.phone && (
-                <p className="text-xs text-muted-foreground italic">Enter a mobile phone number above to enable SMS opt-in.</p>
-              )}
-            </div>
-
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Submitting..." : "Sign me up"}
-            </Button>
+            {notFound && (
+              <p className="text-sm text-muted-foreground">
+                We couldn't find you with that. Try the other contact you gave us, or stop by the Welcome desk and we'll get you connected.
+              </p>
+            )}
           </form>
+
+          {match && (
+            <div className="space-y-5">
+              <p className="rounded-md bg-accent/40 p-3 text-sm">Great to see you, <strong>{match.firstName} {match.lastInitial}.</strong></p>
+
+              {teams.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Where would you like to serve? <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                  <div className="flex flex-wrap gap-2">
+                    {teams.map((t) => {
+                      const active = preferredTeamIds.includes(t.id);
+                      return (
+                        <button type="button" key={t.id} className="focus:outline-none"
+                          onClick={() => setPreferredTeamIds((p) => active ? p.filter((x) => x !== t.id) : [...p, t.id])}>
+                          <Badge variant={active ? "default" : "outline"} className="cursor-pointer">{t.name}</Badge>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-md border-2 border-primary/30 bg-muted/30 p-4 space-y-3">
+                <div className="text-sm font-semibold">Our ask of you</div>
+                <ul className="list-disc pl-5 space-y-1 text-sm">
+                  {COMMITMENTS.map((c) => <li key={c}>{c}</li>)}
+                </ul>
+                <label className="flex items-start gap-2 cursor-pointer pt-1">
+                  <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
+                  <span className="text-sm">I commit to this journey of serving with HOTC.</span>
+                </label>
+              </div>
+
+              <p className="flex gap-2 text-xs text-muted-foreground">
+                <Heart className="h-4 w-4 shrink-0 text-primary" />
+                We know a time may come when God leads you on a new journey. Whenever that happens, know you will always be loved here.
+              </p>
+
+              <Button className="w-full" disabled={loading || !accepted} onClick={submit}>
+                {loading ? "Submitting..." : "I'm in — join the mission"}
+              </Button>
+            </div>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
         </CardContent>
       </Card>
     </div>

@@ -20,82 +20,47 @@ serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
     const body = await req.json();
-    const firstName = String(body.firstName || "").trim();
-    const lastName = String(body.lastName || "").trim();
-    const email = body.email ? String(body.email).trim().toLowerCase() : null;
-    const phone = body.phone ? String(body.phone).trim() : null;
-    const note = body.note ? String(body.note).trim() : null;
-    const preferredTeamIds: string[] = Array.isArray(body.preferredTeamIds) ? body.preferredTeamIds : [];
-    const smsOptIn = !!body.smsOptIn;
+    const mode = body.mode === "lookup" ? "lookup" : "submit";
+    const contact = String(body.contact || "").trim().slice(0, 255);
+    const firstNameIn = String(body.firstName || "").trim().slice(0, 50);
+    const lastNameIn = String(body.lastName || "").trim().slice(0, 50);
+    const preferredTeamIds: string[] = Array.isArray(body.preferredTeamIds) ? body.preferredTeamIds.filter((x: unknown) => typeof x === "string").slice(0, 30) : [];
+    const note: string | null = null;
+    if (!contact) throw new Error("Enter the email or phone number you use with HOTC");
 
-    if (!firstName || !lastName) throw new Error("First and last name are required");
-    if (!email && !phone) throw new Error("Email or phone is required");
-
-    // Search for an existing attendee — email first, then phone last-10, then name fuzzy
-    let attendeeId: string | null = null;
-    let matched = false;
-
-    if (email) {
-      const { data } = await admin.from("attendees").select("id").ilike("email", email).limit(1).maybeSingle();
-      if (data?.id) { attendeeId = data.id; matched = true; }
-    }
-    if (!attendeeId && phone) {
-      const digits = last10(phone);
-      if (digits.length === 10) {
-        const { data } = await admin
-          .from("attendees")
-          .select("id, phone")
-          .not("phone", "is", null);
-        const found = (data || []).find((a: any) => last10(a.phone) === digits);
-        if (found) { attendeeId = found.id; matched = true; }
-      }
-    }
-    if (!attendeeId) {
-      const { data } = await admin
-        .from("attendees")
-        .select("id")
-        .ilike("first_name", firstName)
-        .ilike("last_name", lastName)
-        .limit(1)
-        .maybeSingle();
-      if (data?.id) { attendeeId = data.id; matched = true; }
-    }
-
-    const optInTs = smsOptIn && phone ? new Date().toISOString() : null;
-
-    if (!attendeeId) {
-      const { data: created, error } = await admin
-        .from("attendees")
-        .insert({
-          first_name: firstName,
-          last_name: lastName,
-          email,
-          phone,
-          is_member: false,
-          tags: ["source:join-team"],
-          sms_opt_in: !!optInTs,
-          sms_opt_in_at: optInTs,
-          sms_opt_in_source: optInTs ? "join_team_form" : null,
-          sms_opt_in_text: optInTs
-            ? "Yes, I agree to receive recurring text messages from House of Transformation Church about volunteering, training and team scheduling. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to unsubscribe."
-            : null,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      attendeeId = created.id;
+    const isEmail = contact.includes("@");
+    let candidates: any[] = [];
+    if (isEmail) {
+      const { data } = await admin.from("attendees").select("id, first_name, last_name, email, phone").ilike("email", contact.toLowerCase()).limit(10);
+      candidates = data || [];
     } else {
-      // Tag the attendee as having expressed interest in joining a team
+      const digits = last10(contact);
+      if (digits.length !== 10) throw new Error("Enter a valid 10-digit phone number or an email");
+      const { data } = await admin.from("attendees").select("id, first_name, last_name, email, phone").ilike("phone", `%${digits.slice(-4)}%`).limit(500);
+      candidates = (data || []).filter((a: any) => last10(a.phone) === digits);
+    }
+    const norm = (v: string) => v.trim().toLowerCase();
+    if (candidates.length > 1 && firstNameIn) {
+      candidates = candidates.filter((a: any) => norm(a.first_name || "") === norm(firstNameIn) && (!lastNameIn || norm(a.last_name || "") === norm(lastNameIn)));
+    }
+    const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (candidates.length === 0) return json({ found: false });
+    if (candidates.length > 1) return json({ found: false, ambiguous: true });
+    const person = candidates[0];
+    if (mode === "lookup") return json({ found: true, firstName: person.first_name, lastInitial: (person.last_name || "").slice(0, 1) });
+
+    if (body.covenantAccepted !== true) throw new Error("Please agree to the commitment to continue");
+    const attendeeId: string = person.id;
+    const matched = true;
+    const firstName = person.first_name || "";
+    const lastName = person.last_name || "";
+    const email: string | null = person.email || null;
+    const phone: string | null = person.phone || null;
+    {
       const { data: existing } = await admin.from("attendees").select("tags").eq("id", attendeeId).maybeSingle();
-      const tags = new Set<string>([...(existing?.tags || []), "source:join-team"]);
+      const tags = new Set<string>([...(existing?.tags || []), "source:join-team", "covenant:join-the-mission"]);
       for (const tid of preferredTeamIds) tags.add(`team-pref:${tid}`);
-      const patch: Record<string, unknown> = { tags: Array.from(tags) };
-      if (optInTs) {
-        patch.sms_opt_in = true;
-        patch.sms_opt_in_at = optInTs;
-        patch.sms_opt_in_source = "join_team_form";
-      }
-      await admin.from("attendees").update(patch).eq("id", attendeeId);
+      await admin.from("attendees").update({ tags: Array.from(tags) }).eq("id", attendeeId);
     }
 
     // Upsert volunteer_onboarding row at "interested" stage (skip if active row exists)
@@ -113,7 +78,7 @@ serve(async (req) => {
         .from("volunteer_onboarding")
         .update({
           preferred_team_ids: merged,
-          notes: note || undefined,
+          notes: `Accepted Join the Mission commitment on ${new Date().toISOString().slice(0,10)}`,
         })
         .eq("id", existingOnb.id);
       onboardingId = existingOnb.id;
@@ -125,7 +90,7 @@ serve(async (req) => {
           stage: "interested",
           source: "join-team",
           preferred_team_ids: preferredTeamIds,
-          notes: note,
+          notes: `Accepted Join the Mission commitment on ${new Date().toISOString().slice(0,10)}`,
         })
         .select("id")
         .single();
@@ -150,17 +115,16 @@ serve(async (req) => {
             to: email,
             to_name: fullName,
             related_attendee_id: attendeeId,
-            subject: "Welcome to the HOTC team onboarding",
+            subject: "Welcome to the mission, " + firstName,
             html: `
-              <h1>Thanks for stepping up, ${firstName}!</h1>
-              <p>We've received your request to join the team at House of Transformation Church and added you to our volunteer onboarding pipeline.</p>
+              <h1>Welcome to the mission, ${firstName}!</h1>
+              <p>Thank you for committing to serve our community alongside House of Transformation Church. We're honored to walk this journey with you.</p>
               <h2>What happens next</h2>
               <ol>
                 <li>A member of our staff will review your sign-up and reach out personally.</li>
-                <li>You'll be invited to a short training session so you know what to expect.</li>
+                <li>You'll be invited to our in-house discipleship program and team training.</li>
                 <li>Once training is complete, we'll match you with the right team and get you serving.</li>
               </ol>
-              ${note ? `<p><strong>Your note to us:</strong><br/><em>${note.replace(/[<>&]/g, "")}</em></p>` : ""}
               <p>If anything changes or you have questions, just reply to this email — we'd love to hear from you.</p>
               <p>Welcome to the family,<br/>The HOTC Team</p>
             `,
@@ -189,8 +153,8 @@ serve(async (req) => {
           Array.from(recipientIds).map((uid) => ({
             recipient_id: uid,
             type: "volunteer_interest",
-            title: "New volunteer signup",
-            body: `${fullName} wants to join the team${matched ? "" : " (new contact created)"}.`,
+            title: "New Join the Mission signup",
+            body: `${fullName} committed to Join the Mission.`,
             url: "/admin?tab=volunteer-onboarding",
             data: { attendee_id: attendeeId, onboarding_id: onboardingId },
           })),
@@ -209,14 +173,14 @@ serve(async (req) => {
             : "";
           const html = `<div style="font-family:sans-serif;max-width:520px">
             <h2>New volunteer signup</h2>
-            <p><strong>${fullName}</strong> signed up via /join-team.</p>
+            <p><strong>${fullName}</strong> committed via Join the Mission.</p>
             <ul>
               ${email ? `<li>Email: ${email}</li>` : ""}
               ${phone ? `<li>Phone: ${phone}</li>` : ""}
               <li>${matched ? "Matched existing visitor record" : "Created new visitor record"}</li>
               ${teamLines}
             </ul>
-            ${note ? `<p><em>${note.replace(/[<>&]/g, "")}</em></p>` : ""}
+            
             <p>Review them in the Volunteer Onboarding pipeline.</p>
           </div>`;
           await fetch("https://api.resend.com/emails", {
@@ -225,7 +189,7 @@ serve(async (req) => {
             body: JSON.stringify({
               from: "HOTC <community@hotc.life>",
               to: toEmails,
-              subject: `New volunteer signup: ${fullName}`,
+              subject: `Join the Mission: ${fullName}`,
               html,
             }),
           });

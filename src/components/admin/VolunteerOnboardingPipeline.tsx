@@ -190,7 +190,7 @@ export default function VolunteerOnboardingPipeline() {
             <Plus className="h-4 w-4 mr-1" /> Add person
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowQr((s) => !s)}>
-            <QrCode className="h-4 w-4 mr-1" /> Join-team QR
+            <QrCode className="h-4 w-4 mr-1" /> Join the Mission QR
           </Button>
         </div>
       </div>
