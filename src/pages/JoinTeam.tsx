@@ -159,6 +159,12 @@ export default function JoinTeam() {
                 <ul className="list-disc pl-5 space-y-1 text-sm">
                   {COMMITMENTS.map((c) => <li key={c}>{c}</li>)}
                 </ul>
+                <p className="text-xs text-muted-foreground">
+                  Please read our{" "}
+                  <a href="https://hotc.life/vision-values" target="_blank" rel="noopener" className="text-primary underline">Vision &amp; Values</a>,{" "}
+                  <a href="https://hotc.life/beliefs" target="_blank" rel="noopener" className="text-primary underline">Beliefs</a> and{" "}
+                  <a href="/code-of-conduct" target="_blank" rel="noopener" className="text-primary underline">Code of Conduct</a>.
+                </p>
                 <label className="flex items-start gap-2 cursor-pointer pt-1">
                   <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
                   <span className="text-sm">I commit to this journey of serving with HOTC.</span>

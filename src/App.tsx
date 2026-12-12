@@ -23,6 +23,7 @@ import CheckIn from "@/pages/CheckIn";
 import Landing from "@/pages/Landing";
 import OrgChart from "@/pages/OrgChart";
 import SmsPolicy from "@/pages/SmsPolicy";
+import CodeOfConduct from "@/pages/CodeOfConduct";
 import ProofOfConsent from "@/pages/ProofOfConsent";
 import Help from "@/pages/Help";
 import Unsubscribe from "@/pages/Unsubscribe";
@@ -74,6 +75,7 @@ const App = () => (
               <Route path="/interest-meeting" element={<InterestMeeting />} />
             <Route path="/join-team" element={<JoinTeam />} />
             <Route path="/check-in" element={<CheckIn />} />
+            <Route path="/code-of-conduct" element={<CodeOfConduct />} />
             <Route path="/sms-policy" element={<SmsPolicy />} />
             <Route path="/messaging-terms" element={<SmsPolicy />} />
             <Route path="/proof-of-consent" element={<ProofOfConsent />} />

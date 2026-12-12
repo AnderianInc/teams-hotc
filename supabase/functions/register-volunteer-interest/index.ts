@@ -118,7 +118,9 @@ serve(async (req) => {
     const fullName = `${firstName} ${lastName}`;
 
     // Send invitation/confirmation email to the volunteer
-    if (resendApiKey && email) {
+    const { data: tpl } = await admin.from("email_templates").select("subject, body_html").eq("slug", "join-the-mission-welcome").maybeSingle();
+    const safeFirst = firstName.replace(/[<>&"]/g, "");
+    if (resendApiKey && email && tpl?.body_html) {
       try {
         const supabaseAnon = Deno.env.get("SUPABASE_ANON_KEY")!;
         await fetch(`${supabaseUrl}/functions/v1/send-email`, {
@@ -132,19 +134,8 @@ serve(async (req) => {
             to: email,
             to_name: fullName,
             related_attendee_id: attendeeId,
-            subject: "Welcome to the mission, " + firstName,
-            html: `
-              <h1>Welcome to the mission, ${firstName}!</h1>
-              <p>Thank you for committing to serve our community alongside House of Transformation Church. We're honored to walk this journey with you.</p>
-              <h2>What happens next</h2>
-              <ol>
-                <li>A member of our staff will review your sign-up and reach out personally.</li>
-                <li>You'll be invited to our in-house discipleship program and team training.</li>
-                <li>Once training is complete, we'll match you with the right team and get you serving.</li>
-              </ol>
-              <p>If anything changes or you have questions, just reply to this email — we'd love to hear from you.</p>
-              <p>Welcome to the family,<br/>The HOTC Team</p>
-            `,
+            subject: (tpl?.subject || "Welcome to the family, {{firstName}}!").split("{{firstName}}").join(safeFirst),
+            html: (tpl?.body_html || "").split("{{firstName}}").join(safeFirst),
           }),
         });
       } catch (e) {
