@@ -84,6 +84,49 @@ const RULES: { title: string; summary: string; verse: string; verseRef: string; 
   },
 ];
 
+const VIRTUES: { letter: string; title: string; summary: string; verse: string; verseRef: string; also: string[] }[] = [
+  {
+    letter: "A",
+    title: "Acts of Kindness",
+    summary: "Kindness is love put into practice. It means choosing to serve others through intentional, practical deeds that meet real needs.",
+    verse: "As we have therefore opportunity, let us do good unto all men, especially unto them who are of the household of faith.",
+    verseRef: "Galatians 6:10, KJV",
+    also: ["Ephesians 4:32", "Matthew 25:40", "1 John 3:18"],
+  },
+  {
+    letter: "B",
+    title: "Benevolence",
+    summary: "Benevolence is generosity. It is the willingness to give freely of our time, resources, and help, beyond what is expected.",
+    verse: "Every man according as he purposeth in his heart, so let him give; not grudgingly, or of necessity: for God loveth a cheerful giver.",
+    verseRef: "2 Corinthians 9:7, KJV",
+    also: ["Luke 6:38", "Proverbs 11:25", "Acts 20:35"],
+  },
+  {
+    letter: "C",
+    title: "Compassion",
+    summary: "Compassion is empathy in action. It is genuine care for others that moves us to respond with love.",
+    verse: "And Jesus went forth, and saw a great multitude, and was moved with compassion toward them, and he healed their sick.",
+    verseRef: "Matthew 14:14, KJV",
+    also: ["Colossians 3:12", "1 Peter 3:8", "Luke 10:33-34"],
+  },
+  {
+    letter: "D",
+    title: "Devotion",
+    summary: "Devotion is faithful pursuit. It means staying committed to God and His will with undivided focus and consistency.",
+    verse: "Teach me thy way, O LORD; I will walk in thy truth: unite my heart to fear thy name.",
+    verseRef: "Psalm 86:11, KJV",
+    also: ["Acts 2:42", "Philippians 3:13-14", "Luke 9:62", "Joshua 24:15"],
+  },
+  {
+    letter: "E",
+    title: "Excellence",
+    summary: "Excellence is doing things well the first time. It means giving attention to every detail so the outcome reflects care, quality, and our very best.",
+    verse: "And whatsoever ye do, do it heartily, as to the Lord, and not unto men.",
+    verseRef: "Colossians 3:23, KJV",
+    also: ["Ecclesiastes 9:10", "Daniel 6:3", "Proverbs 22:29"],
+  },
+];
+
 export default function CodeOfConduct() {
   return (
     <div className="min-h-screen bg-background py-10 px-4">
@@ -135,6 +178,42 @@ export default function CodeOfConduct() {
                     </blockquote>
                     <p className="text-xs text-muted-foreground">
                       Also: {rule.also.join("; ")}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
+
+        <section className="space-y-4 pt-2">
+          <div className="rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:p-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+              The heart of our service
+            </p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-display font-bold leading-tight">
+              A through E, With Scripture
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Five dispositions we pursue together &mdash; each one grounded in the Word.
+            </p>
+          </div>
+          {VIRTUES.map((v) => (
+            <Card key={v.letter}>
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-base font-bold text-primary-foreground">
+                    {v.letter}
+                  </span>
+                  <div className="space-y-2 min-w-0">
+                    <h3 className="font-display font-semibold leading-snug">{v.title}</h3>
+                    <p className="text-sm leading-relaxed">{v.summary}</p>
+                    <blockquote className="border-l-2 border-primary/40 pl-3 text-sm italic leading-relaxed text-muted-foreground">
+                      &ldquo;{v.verse}&rdquo;
+                      <span className="not-italic"> ({v.verseRef})</span>
+                    </blockquote>
+                    <p className="text-xs text-muted-foreground">
+                      Also: {v.also.join("; ")}
                     </p>
                   </div>
                 </div>
