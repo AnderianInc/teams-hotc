@@ -206,7 +206,7 @@ serve(async (req) => {
   } catch (error: any) {
     console.error("register-volunteer-interest error", error);
     return new Response(JSON.stringify({ error: error.message || "Unknown error" }), {
-      status: 400,
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

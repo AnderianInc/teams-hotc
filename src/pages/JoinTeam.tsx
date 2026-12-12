@@ -108,7 +108,7 @@ export default function JoinTeam() {
               <Label htmlFor="contact">Find yourself in our church family</Label>
               <div className="flex gap-2">
                 <Input id="contact" value={contact} onChange={(e) => { setContact(e.target.value); setMatch(null); setNotFound(false); }}
-                  placeholder="Email or phone you gave us" maxLength={255} required />
+                  placeholder="Email or 10-digit phone you gave us" maxLength={255} required />
                 <Button type="submit" variant="outline" disabled={loading}><Search className="h-4 w-4 mr-1" />Find me</Button>
               </div>
             </div>
