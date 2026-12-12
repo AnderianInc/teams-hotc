@@ -24,6 +24,7 @@ export default function JoinTeam() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [needsName, setNeedsName] = useState(false);
+  const [nameAmbiguous, setNameAmbiguous] = useState(false);
   const [match, setMatch] = useState<Match | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [preferredTeamIds, setPreferredTeamIds] = useState<string[]>([]);
@@ -48,11 +49,12 @@ export default function JoinTeam() {
 
   const lookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(""); setNotFound(false); setMatch(null);
+    setError(""); setNotFound(false); setMatch(null); setNameAmbiguous(false);
     setLoading(true);
     try {
       const res = await call({ mode: "lookup" });
       if (res.found) { setMatch({ firstName: res.firstName, lastInitial: res.lastInitial }); setNeedsName(false); }
+      else if (res.ambiguous && res.byName) setNameAmbiguous(true);
       else if (res.ambiguous) setNeedsName(true);
       else setNotFound(true);
     } catch (err: any) { setError(err.message || "Something went wrong. Please try again."); }
@@ -108,7 +110,7 @@ export default function JoinTeam() {
               <Label htmlFor="contact">Find yourself in our church family</Label>
               <div className="flex gap-2">
                 <Input id="contact" value={contact} onChange={(e) => { setContact(e.target.value); setMatch(null); setNotFound(false); }}
-                  placeholder="Email or 10-digit phone you gave us" maxLength={255} required />
+                  placeholder="Full name, email or phone" maxLength={255} required />
                 <Button type="submit" variant="outline" disabled={loading}><Search className="h-4 w-4 mr-1" />Find me</Button>
               </div>
             </div>
@@ -120,6 +122,9 @@ export default function JoinTeam() {
                   <Input aria-label="Last name" placeholder="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={50} />
                 </div>
               </div>
+            )}
+            {nameAmbiguous && (
+              <p className="text-sm text-muted-foreground">More than one person has that name. Please search with your email or phone instead.</p>
             )}
             {notFound && (
               <p className="text-sm text-muted-foreground">
