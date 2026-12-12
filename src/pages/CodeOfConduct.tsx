@@ -1,5 +1,64 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const NAV_LINKS: { label: string; to?: string; href?: string }[] = [
+  { label: "Vision & Values", href: "https://hotc.life/vision-values" },
+  { label: "Beliefs", href: "https://hotc.life/beliefs" },
+  { label: "Join the Mission", to: "/join-team" },
+  { label: "Sign In", to: "/login" },
+];
+
+function PublicNav() {
+  return (
+    <header className="sticky top-0 z-10 border-b border-border bg-card">
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <Link to="/" className="font-display font-bold text-lg text-primary">
+          HOTC Volunteers
+        </Link>
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {NAV_LINKS.map((l) =>
+            l.to ? (
+              <Link key={l.label} to={l.to} className="text-muted-foreground hover:text-foreground hover:underline">
+                {l.label}
+              </Link>
+            ) : (
+              <a
+                key={l.label}
+                href={l.href}
+                target="_blank"
+                rel="noopener"
+                className="text-muted-foreground hover:text-foreground hover:underline"
+              >
+                {l.label}
+              </a>
+            ),
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function PublicFooter() {
+  return (
+    <footer className="mt-12 border-t border-border bg-card/60">
+      <div className="mx-auto max-w-3xl space-y-3 px-4 py-8">
+        <p className="font-display font-bold text-primary">HOTC Volunteers</p>
+        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link to="/" className="text-muted-foreground hover:text-foreground hover:underline">Home</Link>
+          <Link to="/join-team" className="text-muted-foreground hover:text-foreground hover:underline">Join the Mission</Link>
+          <Link to="/welcome" className="text-muted-foreground hover:text-foreground hover:underline">Welcome Desk</Link>
+          <a href="https://hotc.life/vision-values" target="_blank" rel="noopener" className="text-muted-foreground hover:text-foreground hover:underline">Vision &amp; Values</a>
+          <a href="https://hotc.life/beliefs" target="_blank" rel="noopener" className="text-muted-foreground hover:text-foreground hover:underline">Beliefs</a>
+          <Link to="/sms-policy" className="text-muted-foreground hover:text-foreground hover:underline">SMS Policy</Link>
+          <Link to="/login" className="text-muted-foreground hover:text-foreground hover:underline">Sign In</Link>
+        </nav>
+        <p className="text-xs text-muted-foreground">House of Transformation Church &middot; teams.hotc.life</p>
+      </div>
+    </footer>
+  );
+}
 
 const SECTIONS: { title: string; points: string[] }[] = [
   { title: "Faith and alignment", points: [
@@ -129,9 +188,14 @@ const VIRTUES: { letter: string; title: string; summary: string; verse: string; 
 
 export default function CodeOfConduct() {
   return (
-    <div className="min-h-screen bg-background py-10 px-4">
+    <div className="min-h-screen bg-background">
+      <PublicNav />
+      <main className="py-10 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex items-center gap-3">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" /> Back to home
+        </Link>
+        <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
             <ShieldCheck className="h-6 w-6 text-primary-foreground" />
           </div>
@@ -139,7 +203,7 @@ export default function CodeOfConduct() {
             <h1 className="text-2xl sm:text-3xl font-display font-bold leading-tight">Code of Conduct</h1>
             <p className="text-sm text-muted-foreground">For everyone serving with House of Transformation Church</p>
           </div>
-        </header>
+        </div>
         <p className="text-sm leading-relaxed">
           Serving at HOTC is a privilege and a commitment to our community. This code describes how we serve together.
           Please read it alongside our{" "}
@@ -226,6 +290,8 @@ export default function CodeOfConduct() {
           We know a time may come when God leads you on a new journey. Whenever that happens, know you will always be loved here.
         </p>
       </div>
+      </main>
+      <PublicFooter />
     </div>
   );
 }
