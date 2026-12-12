@@ -34,11 +34,19 @@ serve(async (req) => {
       const { data } = await admin.from("attendees").select("id, first_name, last_name, email, phone").ilike("email", contact.toLowerCase()).limit(10);
       candidates = data || [];
     } else if (!/\d/.test(contact)) {
-      const parts = contact.split(/\s+/).filter(Boolean);
-      if (parts.length < 2) throw new Error("Enter your first and last name, an email, or a phone number");
-      const { data } = await admin.from("attendees").select("id, first_name, last_name, email, phone")
-        .ilike("first_name", parts[0]).ilike("last_name", parts.slice(1).join(" ")).limit(10);
-      candidates = data || [];
+      const parts = contact.replace(/[%_,]/g, " ").split(/\s+/).filter(Boolean);
+      if (!parts.length) throw new Error("Enter your name, an email, or a phone number");
+      const sel = "id, first_name, last_name, email, phone";
+      if (parts.length === 1) {
+        const { data } = await admin.from("attendees").select(sel)
+          .or(`first_name.ilike.${parts[0]},last_name.ilike.${parts[0]}`).limit(10);
+        candidates = data || [];
+      } else {
+        const first = parts[0], last = parts.slice(1).join(" ");
+        let { data } = await admin.from("attendees").select(sel).ilike("first_name", first).ilike("last_name", last).limit(10);
+        if (!data?.length) ({ data } = await admin.from("attendees").select(sel).ilike("first_name", `${first}%`).ilike("last_name", `${last}%`).limit(10));
+        candidates = data || [];
+      }
       if (candidates.length > 1) {
         return new Response(JSON.stringify({ found: false, ambiguous: true, byName: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }

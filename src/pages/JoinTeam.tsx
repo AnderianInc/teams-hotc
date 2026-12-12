@@ -124,7 +124,7 @@ export default function JoinTeam() {
               </div>
             )}
             {nameAmbiguous && (
-              <p className="text-sm text-muted-foreground">More than one person has that name. Please search with your email or phone instead.</p>
+              <p className="text-sm text-muted-foreground">More than one person matches that name. Try your full first and last name, or search with your email or phone.</p>
             )}
             {notFound && (
               <p className="text-sm text-muted-foreground">
