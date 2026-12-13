@@ -225,6 +225,27 @@
       "when": 1796971164141,
       "tag": "0031_notify_campus_pastor_when_member_campus_assigned",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797136241694,
+      "tag": "0032_visual_org_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797136341603,
+      "tag": "0033_org_chart_policy_initplan",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797136526037,
+      "tag": "0034_org_chart_signed_in_read",
+      "breakpoints": true
     }
   ]
 }

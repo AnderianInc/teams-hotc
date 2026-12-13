@@ -160,8 +160,8 @@ export default function AdminPanel() {
         {/* Org Chart */}
         <TabsContent value="organogram">
           <div className="space-y-6">
-            <StaffRolesManager />
             <Organogram />
+            <details className="rounded-lg border p-4"><summary className="cursor-pointer text-sm font-medium">Manage predefined staff titles</summary><div className="mt-4"><StaffRolesManager /></div></details>
           </div>
         </TabsContent>
 

@@ -1332,6 +1332,62 @@ export type Database = {
         }
         Relationships: []
       }
+      org_positions: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string | null
+          profile_id: string | null
+          team_id: string | null
+          title: string
+          x: number | null
+          y: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          profile_id?: string | null
+          team_id?: string | null
+          title: string
+          x?: number | null
+          y?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          profile_id?: string | null
+          team_id?: string | null
+          title?: string
+          x?: number | null
+          y?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_positions_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "org_positions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_positions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_positions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outreach_sequence_runs: {
         Row: {
           approved_at: string | null
@@ -3064,6 +3120,18 @@ export type Database = {
         Args: { _attendee_id: string }
         Returns: undefined
       }
+      organogram_chart: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          id: string
+          parent_id: string
+          team_id: string
+          title: string
+          x: number
+          y: number
+        }[]
+      }
       promote_funnel_lead: { Args: { _lead_id: string }; Returns: string }
       public_org_chart: {
         Args: Record<PropertyKey, never>
@@ -3115,6 +3183,17 @@ export type Database = {
           source_id: string
           tags: string[]
         }[]
+      }
+      save_org_position: {
+        Args: {
+          _above_id?: string
+          _id: string
+          _parent_id: string
+          _profile_id: string
+          _team_id: string
+          _title: string
+        }
+        Returns: string
       }
       save_service_automation: { Args: { _settings: Json }; Returns: undefined }
       sync_service_roster_entry: { Args: { _id: string }; Returns: undefined }

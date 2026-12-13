@@ -1,0 +1,1 @@
+ALTER POLICY "Admins manage organogram" ON public.org_positions USING ((select public.has_role((select auth.uid()),'admin'))) WITH CHECK ((select public.has_role((select auth.uid()),'admin')));

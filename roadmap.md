@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current — Visual role organogram
+- [x] Add persistent role hierarchy with admin-only changes and cycle protection
+- [x] Replace both chart views with connected draggable role cards and above/below creation
+- [x] Verify above/below creation, drag-to-supervisor, saved layout, assignment, mobile editing, safe deletion and signed-in read-only view; nine tests passed and temporary roles removed
+
 ## Current — Help Center refresh
 - [x] Add guides for Join the Mission, conduct, groups, Welcome QR, Events and Young Adults
 - [x] Refresh family, printing and collaborative service instructions

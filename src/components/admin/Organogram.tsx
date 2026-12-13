@@ -1,438 +1,147 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ReactFlow, Background, Controls, Handle, Position, useNodesState, useNodesInitialized, useReactFlow, type Node, type NodeProps, type ReactFlowInstance } from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  DndContext,
-  DragEndEvent,
-  PointerSensor,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import { Network, GripVertical, Pencil, UserCircle2, Search } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { TableRowActions } from "@/components/ui/table-row-actions";
+import { Network, Plus, LayoutGrid, UserRound, GripVertical } from "lucide-react";
 import { toast } from "sonner";
+import { canReportTo, layoutRoles, type OrgRole } from "@/lib/organogram";
 
-type ProfileRow = {
-  user_id: string;
-  full_name: string;
-  email: string;
-  is_staff: boolean;
-  staff_role_id: string | null;
-  staff_title: string | null;
-  reports_to_user_id: string | null;
-  org_team_id: string | null;
-};
-
-type Team = { id: string; name: string; team_type: string };
-type StaffRole = { id: string; name: string };
-
-const UNASSIGNED = "__unassigned__";
+type Action = "above" | "below" | "edit" | "delete";
+type RoleNode = Node<{ role: OrgRole; team: string; editable: boolean; action: (role: OrgRole, action: Action) => void }, "role">;
+function RoleCard({ data, selected }: NodeProps<RoleNode>) {
+  const { role, editable, action } = data;
+  return <div className={`group w-[250px] rounded-xl border bg-card text-card-foreground shadow-sm ${selected ? 'ring-2 ring-primary' : ''}`} data-testid={`org-role-${role.id}`}>
+    <Handle type="target" position={Position.Top} isConnectable={editable} aria-label={`Reports-to connection for ${role.title}`} />
+    <div className="flex items-center gap-2 border-b bg-primary/5 px-3 py-2 rounded-t-xl">
+      <Network className="h-4 w-4 shrink-0 text-primary" /><p className="flex-1 text-sm font-semibold break-words">{role.title}</p>
+      {editable && <div className="nodrag nopan"><TableRowActions label={role.title} actions={[
+        { label: 'Add role above', onSelect: () => action(role, 'above') },
+        { label: 'Add role below', onSelect: () => action(role, 'below') },
+        { label: 'Edit role', onSelect: () => action(role, 'edit') },
+        { label: 'Delete role', destructive: true, onSelect: () => action(role, 'delete') },
+      ]} /></div>}
+    </div>
+    <div className="flex gap-2 items-center px-3 py-3"><UserRound className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0 flex-1"><p className="text-sm break-words">{role.full_name || 'Vacant — not yet assigned'}</p>{data.team && <p className="text-xs text-muted-foreground mt-1 break-words">{data.team}</p>}</div>{editable && <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />}</div>
+    <Handle type="source" position={Position.Bottom} isConnectable={editable} aria-label={`Direct reports connection for ${role.title}`} />
+  </div>;
+}
+const nodeTypes = { role: RoleCard };
+const EMPTY_ROLES: OrgRole[] = [];
+const EMPTY_NAMES: { id: string; name: string }[] = [];
+const EMPTY_PEOPLE: { id: string; full_name: string }[] = [];
+function InitialFit({ signature }: { signature: string }) {
+  const initialized = useNodesInitialized();
+  const { fitView } = useReactFlow();
+  useEffect(() => { if (initialized) fitView({ padding: 0.25, maxZoom: 1 }); }, [initialized, signature, fitView]);
+  return null;
+}
+type Editor = { mode: 'new' | 'above' | 'below' | 'edit'; anchor?: OrgRole };
 
 export default function Organogram() {
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const qc = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [editing, setEditing] = useState<ProfileRow | null>(null);
-
-  const { data: profiles = [], isLoading } = useQuery({
-    queryKey: ["org-profiles"],
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [deleting, setDeleting] = useState<OrgRole | null>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance<RoleNode> | null>(null);
+  const [nodes, setNodes, onNodesChange] = useNodesState<RoleNode>([]);
+  const { data: roles = EMPTY_ROLES, isLoading, error } = useQuery({
+    queryKey: ['organogram', isAdmin], enabled: !authLoading,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, full_name, email, is_staff, staff_role_id, staff_title, reports_to_user_id, org_team_id")
-        .order("full_name");
+      if (isAdmin) {
+        const { data, error } = await supabase.from('org_positions').select('id,title,parent_id,profile_id,team_id,x,y,created_at').order('created_at');
+        if (error) throw error;
+        return data.map(r => ({ ...r, full_name: null })) as OrgRole[];
+      }
+      const { data, error } = await supabase.rpc('organogram_chart');
       if (error) throw error;
-      return (data || []) as unknown as ProfileRow[];
+      return data as OrgRole[];
     },
   });
-
-  const { data: teams = [] } = useQuery({
-    queryKey: ["org-teams"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("teams").select("id, name, team_type").order("name");
-      if (error) throw error;
-      return (data || []) as Team[];
-    },
-  });
-
-  const { data: staffRoles = [] } = useQuery({
-    queryKey: ["staff-roles"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("staff_roles" as any)
-        .select("id, name")
-        .order("sort_order");
-      if (error) throw error;
-      return (data || []) as unknown as StaffRole[];
-    },
-  });
-
-  const updateProfile = useMutation({
-    mutationFn: async ({ user_id, patch }: { user_id: string; patch: Partial<ProfileRow> }) => {
-      const { error } = await supabase.from("profiles").update(patch).eq("user_id", user_id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["org-profiles"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  // Group profiles by department (org_team_id)
-  const grouped = useMemo(() => {
-    const q = search.toLowerCase();
-    const filtered = search
-      ? profiles.filter((p) => p.full_name?.toLowerCase().includes(q) || p.email?.toLowerCase().includes(q))
-      : profiles;
-
-    const byTeam = new Map<string, ProfileRow[]>();
-    byTeam.set(UNASSIGNED, []);
-    teams.forEach((t) => byTeam.set(t.id, []));
-    filtered.forEach((p) => {
-      const key = p.org_team_id || UNASSIGNED;
-      if (!byTeam.has(key)) byTeam.set(key, []);
-      byTeam.get(key)!.push(p);
+  const { data: people = EMPTY_PEOPLE } = useQuery({ queryKey: ['organogram-people'], enabled: isAdmin, queryFn: async () => {
+    const { data, error } = await supabase.from('profiles').select('id,full_name').order('full_name');
+    if (error) throw error;
+    return data;
+  }});
+  const { data: teams = EMPTY_NAMES } = useQuery({ queryKey: ['org-teams-public'], queryFn: async () => {
+    const { data, error } = await supabase.from('teams').select('id,name').order('name');
+    if (error) throw error;
+    return data;
+  }});
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['organogram'] });
+  const change = useMutation({ mutationFn: async ({ id, patch }: { id: string; patch: { parent_id?: string | null; x?: number; y?: number } }) => {
+    const { error } = await supabase.from('org_positions').update(patch).eq('id', id).select('id').single();
+    if (error) throw error;
+  }, onSuccess: invalidate, onError: (e: Error) => { toast.error(e.message); invalidate(); } });
+  const save = useMutation({ mutationFn: async (values: { title: string; parent: string; person: string; team: string }) => {
+    const { data, error } = await supabase.rpc('save_org_position', {
+      _id: editor?.mode === 'edit' ? editor.anchor.id : null,
+      _title: values.title, _parent_id: values.parent || null, _profile_id: values.person || null, _team_id: values.team || null,
+      _above_id: editor?.mode === 'above' ? editor.anchor.id : null,
     });
-    return byTeam;
-  }, [profiles, teams, search]);
-
-  const handleDragEnd = (e: DragEndEvent) => {
-    const userId = String(e.active.id);
-    const overId = e.over?.id ? String(e.over.id) : null;
-    if (!overId) return;
-
-    if (overId.startsWith("team:")) {
-      const teamId = overId.slice(5);
-      const newTeam = teamId === UNASSIGNED ? null : teamId;
-      updateProfile.mutate({ user_id: userId, patch: { org_team_id: newTeam, reports_to_user_id: null } });
-      toast.success("Moved to department");
-    } else if (overId.startsWith("person:")) {
-      const supervisor = overId.slice(7);
-      if (supervisor === userId) return;
-      const sup = profiles.find((p) => p.user_id === supervisor);
-      updateProfile.mutate({
-        user_id: userId,
-        patch: { reports_to_user_id: supervisor, org_team_id: sup?.org_team_id ?? null },
-      });
-      toast.success("Reports-to updated");
+    if (error) throw error;
+    return data;
+  }, onSuccess: () => { invalidate(); setEditor(null); toast.success('Role saved'); }, onError: (e: Error) => toast.error(e.message) });
+  const remove = useMutation({ mutationFn: async (id: string) => {
+    const { error } = await supabase.from('org_positions').delete().eq('id', id).select('id').single();
+    if (error) throw error;
+  }, onSuccess: () => { invalidate(); setDeleting(null); toast.success('Role deleted; direct reports are now top-level roles'); }, onError: (e: Error) => toast.error(e.message) });
+  const arrange = useMutation({ mutationFn: async () => {
+    const positions = layoutRoles(roles);
+    for (const [id, position] of positions) {
+      const { error } = await supabase.from('org_positions').update(position).eq('id', id).select('id').single();
+      if (error) throw error;
     }
+  }, onSuccess: () => { invalidate(); toast.success('Chart arranged'); }, onError: (e: Error) => { invalidate(); toast.error(e.message); } });
+  const action = (role: OrgRole, mode: Action) => mode === 'delete' ? setDeleting(role) : setEditor({ mode, anchor: role });
+  useEffect(() => {
+    const positions = layoutRoles(roles);
+    setNodes(previous => roles.map(role => ({ ...previous.find(n => n.id === role.id), id: role.id, type: 'role', initialWidth: 250, initialHeight: 128, position: role.x !== null && role.y !== null ? { x: role.x, y: role.y } : positions.get(role.id),
+      data: { role: { ...role, full_name: isAdmin ? people.find(p => p.id === role.profile_id)?.full_name ?? null : role.full_name }, team: teams.find(t => t.id === role.team_id)?.name ?? '', editable: isAdmin, action } })));
+  }, [roles, people, teams, isAdmin]);
+  const edges = useMemo(() => roles.filter(r => r.parent_id && roles.some(p => p.id === r.parent_id)).map(r => ({ id: `${r.parent_id}-${r.id}`, source: r.parent_id, target: r.id, type: 'smoothstep', zIndex: -1, style: { stroke: 'hsl(var(--primary))', strokeWidth: 2 } })), [roles]);
+  const reparent = (id: string, parent: string) => {
+    if (!canReportTo(roles, id, parent)) { toast.error('A role cannot report to itself or one of its descendants'); return; }
+    change.mutate({ id, patch: { parent_id: parent } }, { onSuccess: () => toast.success('Reporting line updated') });
   };
-
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-  const buildTree = (deptId: string | null): ProfileRow[] => {
-    const list = grouped.get(deptId || UNASSIGNED) || [];
-    return list.filter((p) => !p.reports_to_user_id || !list.some((x) => x.user_id === p.reports_to_user_id));
-  };
-
-  const childrenOf = (parentId: string, deptId: string | null): ProfileRow[] => {
-    const list = grouped.get(deptId || UNASSIGNED) || [];
-    return list.filter((p) => p.reports_to_user_id === parentId);
-  };
-
-  return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <CardTitle className="flex items-center gap-2">
-              <Network className="h-5 w-5" /> Organogram
-            </CardTitle>
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search people…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-9"
-              />
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Drag a person onto a department box to move them, or onto another person to set them as their supervisor.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <p className="text-center text-muted-foreground py-12">Loading…</p>
-          ) : (
-            <div className="space-y-6">
-              {[...teams, { id: UNASSIGNED, name: "Unassigned", team_type: "" } as Team].map((team) => {
-                const roots = buildTree(team.id === UNASSIGNED ? null : team.id);
-                return (
-                  <DepartmentBox
-                    key={team.id}
-                    team={team}
-                    roots={roots}
-                    childrenOf={(pid) => childrenOf(pid, team.id === UNASSIGNED ? null : team.id)}
-                    onEdit={setEditing}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <PersonEditDialog
-        person={editing}
-        teams={teams}
-        staffRoles={staffRoles}
-        profiles={profiles}
-        onClose={() => setEditing(null)}
-        onSave={(patch) => {
-          if (!editing) return;
-          updateProfile.mutate(
-            { user_id: editing.user_id, patch },
-            {
-              onSuccess: () => {
-                toast.success("Updated");
-                setEditing(null);
-              },
-            }
-          );
-        }}
-      />
-    </DndContext>
-  );
+  return <section className="space-y-3 min-w-0">
+    <div className="flex flex-wrap justify-between items-center gap-3"><div><h2 className="text-xl font-display font-semibold">Organogram</h2><p className="text-sm text-muted-foreground">{roles.length} roles · {roles.filter(r => isAdmin ? r.profile_id : r.full_name).length} filled</p></div><div className="flex gap-2 flex-wrap">
+      <Button variant="outline" size="sm" onClick={() => flow?.fitView({ padding: 0.25, maxZoom: 1 })}>Fit chart</Button>
+      {isAdmin && <><Button variant="outline" size="sm" disabled={arrange.isPending || !roles.length} onClick={() => arrange.mutate()}><LayoutGrid className="h-4 w-4 mr-2" />Auto-arrange</Button><Button size="sm" onClick={() => setEditor({ mode: 'new' })}><Plus className="h-4 w-4 mr-2" />Add role</Button></>}
+    </div></div>
+    <p className="text-sm text-muted-foreground">{isAdmin ? 'Drag cards to arrange them; drop a card onto another to change who it reports to. Use the dots to add roles above or below. You can also connect the bottom dot of a supervisor to the top dot of a direct report.' : 'Explore our leadership structure. Drag the background to pan, or use the zoom controls.'}</p>
+    {error ? <p className="text-destructive" role="alert">Unable to load the chart: {error.message}</p> : isLoading || authLoading ? <p>Loading organogram…</p> : <div className="relative h-[min(72dvh,850px)] min-h-[400px] w-full overflow-hidden rounded-xl border bg-muted/30" data-testid="organogram-canvas" style={{ '--xy-background-color': 'hsl(var(--muted) / 0.3)', '--xy-controls-button-background-color': 'hsl(var(--card))', '--xy-controls-button-color': 'hsl(var(--foreground))' } as React.CSSProperties}>
+      <ReactFlow<RoleNode> nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onInit={setFlow} fitView fitViewOptions={{ padding: 0.3, maxZoom: 1 }} minZoom={0.15} maxZoom={1.8} nodesDraggable={isAdmin} nodesConnectable={isAdmin} elementsSelectable={isAdmin} deleteKeyCode={null} zoomOnScroll zoomOnPinch panOnDrag preventScrolling
+        onConnect={c => isAdmin && reparent(c.target, c.source)} isValidConnection={c => isAdmin && canReportTo(roles, c.target, c.source)}
+        onNodeDragStop={(_, node) => { if (!isAdmin) return; const target = nodes.find(n => n.id !== node.id && Math.abs(n.position.x - node.position.x) < 110 && Math.abs(n.position.y - node.position.y) < 75); if (target) { reparent(node.id, target.id); invalidate(); } else change.mutate({ id: node.id, patch: node.position }); }}>
+        <InitialFit signature={roles.map(r => r.id).join(',')} /><Background gap={24} color="hsl(var(--border))" /><Controls showInteractive={false} />
+      </ReactFlow>
+      {!roles.length && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><div className="text-center p-6"><Network className="h-10 w-10 mx-auto text-primary mb-3" /><p className="font-semibold">Start with any role</p><p className="text-sm text-muted-foreground">Build up or down as your community grows.</p></div></div>}
+    </div>}
+    {editor && <RoleEditor key={`${editor.mode}-${editor.anchor?.id}`} editor={editor} roles={roles} people={people} teams={teams} pending={save.isPending} onClose={() => setEditor(null)} onSave={v => save.mutate(v)} />}
+    <Dialog open={!!deleting} onOpenChange={o => !o && !remove.isPending && setDeleting(null)}><DialogContent><DialogHeader><DialogTitle>Delete {deleting?.title}?</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Only this role is removed. Its direct reports become top-level roles, and the assigned person's directory record and account are unchanged.</p><DialogFooter><Button variant="outline" disabled={remove.isPending} onClick={() => setDeleting(null)}>Cancel</Button><Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting.id)}>Delete role</Button></DialogFooter></DialogContent></Dialog>
+  </section>;
 }
 
-function DepartmentBox({
-  team,
-  roots,
-  childrenOf,
-  onEdit,
-}: {
-  team: Team;
-  roots: ProfileRow[];
-  childrenOf: (parentId: string) => ProfileRow[];
-  onEdit: (p: ProfileRow) => void;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id: `team:${team.id}` });
-  return (
-    <div
-      ref={setNodeRef}
-      className={`rounded-lg border-2 p-4 transition ${
-        isOver ? "border-primary bg-primary/5" : "border-dashed border-muted-foreground/30"
-      }`}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <h3 className="font-display font-semibold text-lg">{team.name}</h3>
-          {team.team_type && (
-            <Badge variant="outline" className="text-xs capitalize">{team.team_type}</Badge>
-          )}
-        </div>
-        <span className="text-xs text-muted-foreground">{roots.length} top-level</span>
-      </div>
-      {roots.length === 0 ? (
-        <p className="text-sm text-muted-foreground italic px-2 py-4">Drop people here</p>
-      ) : (
-        <div className="flex flex-wrap gap-3">
-          {roots.map((p) => (
-            <PersonNode key={p.user_id} person={p} childrenOf={childrenOf} depth={0} onEdit={onEdit} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PersonNode({
-  person,
-  childrenOf,
-  depth,
-  onEdit,
-}: {
-  person: ProfileRow;
-  childrenOf: (parentId: string) => ProfileRow[];
-  depth: number;
-  onEdit: (p: ProfileRow) => void;
-}) {
-  const kids = childrenOf(person.user_id);
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <PersonCard person={person} onEdit={onEdit} />
-      {kids.length > 0 && (
-        <div className="ml-4 pl-4 border-l-2 border-muted flex flex-col gap-2">
-          {kids.map((k) => (
-            <PersonNode key={k.user_id} person={k} childrenOf={childrenOf} depth={depth + 1} onEdit={onEdit} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PersonCard({ person, onEdit }: { person: ProfileRow; onEdit: (p: ProfileRow) => void }) {
-  const drag = useDraggable({ id: person.user_id });
-  const drop = useDroppable({ id: `person:${person.user_id}` });
-  const style = drag.transform
-    ? { transform: `translate3d(${drag.transform.x}px, ${drag.transform.y}px, 0)`, zIndex: 50 }
-    : undefined;
-
-  return (
-    <div
-      ref={(node) => {
-        drag.setNodeRef(node);
-        drop.setNodeRef(node);
-      }}
-      style={style}
-      className={`rounded-md border bg-card px-3 py-2 shadow-sm min-w-[200px] flex items-center gap-2 transition ${
-        drop.isOver ? "ring-2 ring-primary" : ""
-      } ${drag.isDragging ? "opacity-50" : ""}`}
-    >
-      <button {...drag.listeners} {...drag.attributes} className="cursor-grab text-muted-foreground touch-none">
-        <GripVertical className="h-4 w-4" />
-      </button>
-      <UserCircle2 className="h-5 w-5 text-muted-foreground shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{person.full_name || person.email}</p>
-        {(person.is_staff || person.staff_title) && (
-          <p className="text-xs text-muted-foreground truncate">
-            {person.staff_title || "Staff"}
-          </p>
-        )}
-      </div>
-      {person.is_staff && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Staff</Badge>}
-      <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onEdit(person)}>
-        <Pencil className="h-3 w-3" />
-      </Button>
-    </div>
-  );
-}
-
-function PersonEditDialog({
-  person,
-  teams,
-  staffRoles,
-  profiles,
-  onClose,
-  onSave,
-}: {
-  person: ProfileRow | null;
-  teams: Team[];
-  staffRoles: StaffRole[];
-  profiles: ProfileRow[];
-  onClose: () => void;
-  onSave: (patch: Partial<ProfileRow>) => void;
-}) {
-  const [isStaff, setIsStaff] = useState(false);
-  const [roleId, setRoleId] = useState<string>("");
-  const [customTitle, setCustomTitle] = useState("");
-  const [reportsTo, setReportsTo] = useState<string>("");
-  const [orgTeam, setOrgTeam] = useState<string>("");
-
-  // Re-init when person changes
-  useMemo(() => {
-    if (person) {
-      setIsStaff(person.is_staff);
-      setRoleId(person.staff_role_id || "");
-      setCustomTitle(person.staff_title || "");
-      setReportsTo(person.reports_to_user_id || "");
-      setOrgTeam(person.org_team_id || "");
-    }
-  }, [person?.user_id]);
-
-  if (!person) return null;
-
-  const submit = () => {
-    onSave({
-      is_staff: isStaff,
-      staff_role_id: roleId || null,
-      staff_title: customTitle.trim() || null,
-      reports_to_user_id: reportsTo || null,
-      org_team_id: orgTeam || null,
-    });
-  };
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Edit Org Position — {person.full_name}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <Label htmlFor="is-staff" className="cursor-pointer">Mark as Staff</Label>
-            <Switch id="is-staff" checked={isStaff} onCheckedChange={setIsStaff} />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Staff Role (predefined)</Label>
-            <Select value={roleId || "__none__"} onValueChange={(v) => setRoleId(v === "__none__" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">None</SelectItem>
-                {staffRoles.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label>Custom Title (overrides role)</Label>
-            <Input
-              placeholder="e.g. Worship Director"
-              value={customTitle}
-              onChange={(e) => setCustomTitle(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Department / Team</Label>
-            <Select value={orgTeam || UNASSIGNED} onValueChange={(v) => setOrgTeam(v === UNASSIGNED ? "" : v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-                {teams.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label>Reports To</Label>
-            <Select value={reportsTo || "__none__"} onValueChange={(v) => setReportsTo(v === "__none__" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="No supervisor" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">No supervisor</SelectItem>
-                {profiles
-                  .filter((p) => p.user_id !== person.user_id)
-                  .map((p) => (
-                    <SelectItem key={p.user_id} value={p.user_id}>{p.full_name}</SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+function RoleEditor({ editor, roles, people, teams, pending, onClose, onSave }: { editor: Editor; roles: OrgRole[]; people: { id: string; full_name: string }[]; teams: { id: string; name: string }[]; pending: boolean; onClose: () => void; onSave: (v: { title: string; parent: string; person: string; team: string }) => void }) {
+  const [title, setTitle] = useState(editor.mode === 'edit' ? editor.anchor.title : '');
+  const [parent, setParent] = useState(editor.mode === 'below' ? editor.anchor.id : editor.anchor?.parent_id || '');
+  const [person, setPerson] = useState(editor.mode === 'edit' ? editor.anchor.profile_id || '' : '');
+  const [team, setTeam] = useState(editor.anchor?.team_id || '');
+  const heading = editor.mode === 'edit' ? 'Edit role' : editor.mode === 'above' ? `Add role above ${editor.anchor.title}` : editor.mode === 'below' ? `Add role below ${editor.anchor.title}` : 'Add role';
+  const selectClass = 'flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
+  return <Dialog open onOpenChange={o => !o && !pending && onClose()}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{heading}</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={e => { e.preventDefault(); if (title.trim()) onSave({ title: title.trim(), parent, person, team }); }}>
+    <div className="space-y-1"><Label htmlFor="org-role-title">Role title</Label><Input id="org-role-title" autoFocus maxLength={160} value={title} onChange={e => setTitle(e.target.value)} required placeholder="e.g. Community Care Director" /></div>
+    {editor.mode === 'above' ? <p className="text-sm text-muted-foreground">This role takes {editor.anchor.title}'s current place in the hierarchy. {editor.anchor.title} will report to it.</p> : <div className="space-y-1"><Label htmlFor="org-role-parent">Reports to</Label><select id="org-role-parent" className={selectClass} value={parent} onChange={e => setParent(e.target.value)}><option value="">Top-level — no supervisor</option>{roles.filter(r => editor.mode !== 'edit' || canReportTo(roles, editor.anchor.id, r.id)).map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</select></div>}
+    <div className="space-y-1"><Label htmlFor="org-role-person">Assigned person</Label><select id="org-role-person" className={selectClass} value={person} onChange={e => setPerson(e.target.value)}><option value="">Vacant — assign later</option>{people.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
+    <div className="space-y-1"><Label htmlFor="org-role-team">Department / Team</Label><select id="org-role-team" className={selectClass} value={team} onChange={e => setTeam(e.target.value)}><option value="">No department</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+    <p className="text-xs text-muted-foreground">Chart roles describe responsibilities. They do not grant app permissions or change a person's account.</p>
+    <DialogFooter><Button variant="outline" type="button" disabled={pending} onClick={onClose}>Cancel</Button><Button type="submit" disabled={pending || !title.trim()}>{pending ? 'Saving…' : 'Save role'}</Button></DialogFooter>
+  </form></DialogContent></Dialog>;
 }

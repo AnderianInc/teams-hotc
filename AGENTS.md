@@ -26,3 +26,6 @@
 - Group memberships use canonical attendee/profile person keys; linked profiles resolve to attendees so one person cannot occupy two households through two directory identities.
 - Groups expose directory names through authorized paginated RPCs, not widened directory policies; personal contact details and pastoral notes remain outside group membership data.
 - Affinity metadata is discoverable only to recognized members (role, team, or directory-linked profile), but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.
+
+- Both organogram views use the shared React Flow role canvas backed by org_positions; chart roles do not grant app access or mutate profile privileges.
+- Org hierarchy mutations are admin-scoped with database cycle guards and atomic insert-above operations; signed-in chart reads expose only titles, names and structure.

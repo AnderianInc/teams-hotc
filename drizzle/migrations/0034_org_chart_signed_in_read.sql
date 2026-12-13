@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.organogram_chart() FROM anon;
