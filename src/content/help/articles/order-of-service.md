@@ -1,36 +1,29 @@
-# Order of Service
+# Order of Service & collaborative planning
 
-Plan every service as an ordered set of time slots, assign the right people to each one, and have those assignments flow into the calendar and each person's dashboard automatically.
+Admins create the service structure; teams contribute their people, songs, and notes to the same unpublished run sheet.
 
-## Concepts
+## Create a run sheet
+1. Open **Admin Panel → Order of Service**.
+2. Create a run sheet **From template** or **From past service**.
+3. Choose the source, date, start time, service name, and master schedule event.
+4. Decide whether to include notes, people, and songs, then select **Create run sheet**.
 
-- **Template** — a reusable blueprint (e.g. "Sunday 10am Main Service") with default slots like *Welcome, Worship Set 1, Announcements, Sermon, Response, Closing*.
-- **Service** — a specific Sunday. Generated from a template, then edited freely without changing the template.
-- **Slot** — one row on a service: title, duration, assignees.
-- **Assignment** — a person on a slot. Creates a matching roster entry, so it shows on their calendar and they can accept/decline.
+Templates are reusable blueprints. A run sheet is the dated service; editing it does not change its source template. **Reset draft** replaces that draft's slots and assignments, so review the warning carefully.
 
-## Set up a template
+## Teams plan their part
+Open your team's service planning view, choose the service date, and review its assigned duties. Authorized team leads can edit their team's draft titles and notes, assign people, and update song lists. Team members can view plans ahead of time.
 
-1. Go to **Admin Panel → Order of Service → Templates**.
-2. Click **New template**, give it a name and default start time.
-3. Add slots in order with durations. Optionally pre-assign a default serving team per slot (e.g. Worship team for the worship set).
+Worship songs are shared with Order of Service, not kept in a separate setlist. Choose future weeks to prepare ahead; if **No service plan for this date** appears, ask an admin to create the draft. **Full run sheet** opens the complete service.
 
-## Generate a Sunday's service
+## Assignments and publishing
+Assignments flow to the linked roster, where volunteers can accept or decline duties, including those on draft services. Optional guest-name assignments do not create Directory contacts or volunteer roster records.
 
-1. In **Upcoming Services**, click **New from template**.
-2. Pick a template and the service date. The service is created with all the template's slots pre-filled.
-3. A roster event is automatically created for that date and linked, so it appears on the roster calendar.
+Admins retain publishing control. Once published, team planning does not overwrite the published content. Do not assume that publishing itself sends an email to every assigned person; roster notifications and the weekly admin reminder are separate workflows.
 
-## Assign people
+## Weekly setup
+Admins use **Weekly setup** to review automatic draft creation, the source template, and manual overrides. The intended admin reminder is Tuesday at **9:00 AM Pacific (America/Los_Angeles)**, including daylight saving changes. Check the saved settings for the current schedule rather than assuming every service is automated.
 
-Open a service to see the run-sheet. For each slot:
-
-1. Click **Assign**.
-2. Choose a team, then pick a member from that team (or use **Search everyone** to browse the whole directory).
-3. Add an optional role label (e.g. "Lead vocals").
-
-The person gets a roster entry on the linked event and can accept or decline from their dashboard.
+Reminder wording is editable through Communications templates, and its workflow is managed through Events.
 
 ## Run-sheet view
-
-Times are computed from the service start plus cumulative durations, so re-ordering or changing a duration re-flows the whole schedule. Use the **Print view** for the tech booth and worship pastor.
+Slot durations and their order determine the timeline. Review people, songs, notes, and timings before publication, and use the print view for the service team.

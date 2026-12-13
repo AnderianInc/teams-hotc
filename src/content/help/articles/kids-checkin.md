@@ -1,23 +1,25 @@
 # Children's check-in / check-out
 
-Open **Check-In** from the sidebar. Search by child or last name, tap **Check In**, and (if a label printer is paired) a security label prints automatically.
+Open Children's Ministry check-in, search by child or family name, and choose the correct child. Review the birthday, assigned class, allergies, and parent details.
 
-## Offline mode
-If the kiosk loses connectivity, check-ins are queued locally in IndexedDB and uploaded when the connection returns. The status bar shows pending count.
+## Print, then confirm attendance
+1. Connect the printer and select **Preview & Print Tags**.
+2. Review and send the labels. Children's check-in produces three labels with the matching pickup code.
+3. Wait for physical printing, then select **Labels printed — Check in**.
+4. If printing was canceled or failed, choose **Canceled / Not printed**. Opening a print sheet alone does not save attendance.
+
+Do not hand over an unreadable or incomplete pickup label. Confirm the printed names and matching code before the family leaves the desk.
+
+## Reprint without another check-in
+Use reprint from today's check-ins, an already checked-in child's search result, or the success screen. It preserves the original pickup code and assigned room without adding another attendance record.
+
+## Offline continuity
+When connectivity is lost, completed check-ins can queue on the kiosk and upload after reconnection. A working printer is still needed; losing internet does not make failed printing a successful check-in. Watch the pending count and allow synchronization before clearing device data.
 
 ## Check-out
-Open the **Check Out** tab, scan or enter the security code from the parent's slip, and confirm.
+Open **Check Out**, scan or enter the pickup/security code from the parent's slip, and confirm the correct child according to the ministry's pickup procedure.
 
 ## Printers
-We support Brother QL-800 / QL-1110NWB labels. Three connection options:
+The app offers the Network Bridge and AirPrint alongside other supported connections. Keep the working Bridge settings unchanged when testing AirPrint. Browser support differs by device; do not assume Bluetooth is available for every Brother printer.
 
-- **USB** — Chrome/Edge on a Mac or PC kiosk with the printer plugged in.
-- **Bluetooth** — Chrome/Edge desktop or Android with a Bluetooth-capable QL.
-- **Network bridge** — Required for iPad/iPhone and recommended for shared printers.
-  Download the prebuilt binary from [GitHub Releases](https://github.com/AnderianInc/teams-hotc/releases)
-  (or run from source in `/print-bridge`) on a PC near the printer, then paste its URL
-  (e.g. `https://192.168.1.50:9443`) into the **Network bridge** popover in the kiosk header.
-  Saved per device. See the Kids Setup Guide for the full walkthrough including
-  the one-time iOS certificate trust step.
-
-Use **Test** next to a connected printer to confirm output before service.
+Use a test print before service. See [Setup guide](/help/kids-setup) for one-time setup, connection checks, and printer troubleshooting, or [Family management](/help/kids-family) to correct child details.

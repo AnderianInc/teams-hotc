@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current — Help Center refresh
+- [x] Add guides for Join the Mission, conduct, groups, Welcome QR, Events and Young Adults
+- [x] Refresh family, printing and collaborative service instructions
+- [x] Verify nine article views, title search, signed-in/public visibility and Code of Conduct navigation
+
 ## Current — New-member household assignment alerts
 - [x] Trace every outreach-to-member promotion path
 - [x] Notify admins and the relevant campus pastor with assignment context

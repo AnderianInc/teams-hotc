@@ -1,19 +1,16 @@
-# External sources & sequences
+# Event workflows & legacy sources
 
-Configure under **Admin → External Sources**.
+Use **Events → Follow-up workflow** for current event message timing and order. Message wording is managed in **Communications → Templates** and can also be edited through the event workflow editor.
 
-## Sync controls
-- Live status per source (last sync time, last error, records imported)
-- **Sync now** button for on-demand pulls
-- Cron pulls every 15 minutes
+## Review before sending
+1. Open the relevant event and review its registration setup.
+2. Check each workflow step's template and timing.
+3. Review **Registrations** and **Messages** for the people and delivery states involved.
+4. Change the editable template or workflow rather than assuming an older source sequence is still active.
 
-## Review queue
-Records flagged `pending_review` (near-duplicates) wait here. Click **Confirm merge** to link to the matched attendee or **Ignore** to drop.
+## Legacy archive
+Events includes a read-only legacy outreach archive with backup exports. Reviewing or exporting archived records does not send messages or enroll contacts. Keep the archive separate from current Events setup.
 
-## Sequence editor
-Each source has an ordered set of automated steps:
-- **Prayer**: alert FI → SMS ack → Day-3 check-in → Day-7 invite
-- **Visit**: email ack to requester + FI alert → SMS pickup confirm
-- **Interest**: SMS+email ack → reminders at E-7, E-2, E-1 (email+SMS), E-day (email+SMS)
+For a connection/import issue, review the affected source and event before retrying. This guide does not prescribe a fixed sync interval: current configuration and delivery history are the source of truth.
 
-Edit `offset_days` or toggle `active` per step. The hourly dispatcher only sends each step once per record.
+See [Events, registrations & follow-up](/help/events) for the current workflow.

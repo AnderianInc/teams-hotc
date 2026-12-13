@@ -24,9 +24,9 @@ There are three things involved during check-in:
 - **Printer**: the Brother QL-800 or QL-1110NWB. Plugs into the bridge PC by USB, or joins the church wifi.
 
 **If any piece is off:**
-- Kiosk offline → check-ins queue on the device and upload when it reconnects. No labels print until the printer is reachable.
-- Bridge PC off → check-ins still save to the cloud; labels don't print. Turn it back on and everything resumes.
-- Printer off → same as above.
+- Kiosk offline → completed check-ins queue on the device and upload when it reconnects. The printer must still be reachable and labels must print before you confirm attendance.
+- Bridge PC off → bridge labels cannot print. Start the bridge before completing a print-required check-in.
+- Printer off → labels cannot print. Do not confirm printed labels or complete a print-required check-in until output succeeds.
 
 ## 2. Set up the Bridge PC (one time)
 
@@ -108,11 +108,11 @@ On each device volunteers will use:
 
 Because the bridge uses a self-signed HTTPS certificate, iOS asks you to trust it once per device:
 
-1. Tap **Open status** in the Network bridge popover. Safari shows a "not private" warning.
-2. Tap **Advanced → Visit this website**. Confirm.
-3. Then in **Settings → General → About → Certificate Trust Settings**, turn on the entry for this bridge.
+1. Open the status page for your known church bridge and review the certificate warning.
+2. A Safari website exception and an installed trusted certificate are different steps. If your setup provides a certificate profile, install it using the bridge setup instructions.
+3. Full trust settings apply only to an installed certificate; opening a website warning does not install one. Ask the setup operator for help if the bridge certificate is not available.
 
-That's a one-time step per iPad. From then on, printing is instant.
+Certificate trust is a one-time setup per device, but network and printer readiness still need to be checked before service.
 
 ## 5. Sunday morning flow
 
@@ -121,14 +121,14 @@ That's a one-time step per iPad. From then on, printing is instant.
 3. When a family arrives:
    - Search by last name in the **Check-In** tab.
    - Tap **Check In** next to each child.
-   - Two labels print: one goes on the child, tear off the parent slip and hand it to the parent.
+   - Review and print the three labels, then confirm **Labels printed — Check in** only after physical output succeeds. Give the parent the matching pickup slip.
 4. At pickup: **Check Out** tab → scan or type the security code from the parent's slip → confirm.
 
 If a parent is new, use **Register family** to add them, then check in.
 
 ## 6. Troubleshooting
 
-- **"Bridge not found"** — check the bridge PC is on, on the same wifi, and the bridge window is still open. Then use **Open status** once to trust the certificate before retrying Auto-find.
+- **"Bridge not found"** — check the bridge PC is awake, on the same wifi, and the bridge service is running. On macOS use **HOTC Bridge Control.command → Status** or **Start**; no terminal window needs to remain open. Then use **Open status** once to trust the certificate before retrying Auto-find.
 - **Status opens but shows `reachable: false`** — the bridge is running, but the Brother printer is not reachable. Check printer power, USB cable, macOS/Windows printer install, or `PRINTER_HOST` if using printer wifi.
 - **"Printer offline"** — power-cycle the printer. If USB, unplug and replug. Reload the bridge tab.
 - **Labels come out blank or partially** — you're using the wrong label size. DK-2205 continuous is what we're set up for.
@@ -139,7 +139,7 @@ Still stuck? Message a team lead through **Feedback** in the sidebar.
 
 ## Bridge reachable on the host PC but not from other devices
 
-If you can open `https://<bridge-ip>:9443/status` in the bridge PC's own browser but a phone or tablet on the same wifi cannot, the bridge code is fine — the network is blocking device-to-device traffic. Fix in this order:
+If status opens on the bridge computer but not another device, investigate network reachability, firewall rules, and certificate trust. Check these possibilities:
 
 1. **Windows firewall** — on the bridge PC, run PowerShell as Administrator:
 
@@ -151,6 +151,17 @@ If you can open `https://<bridge-ip>:9443/status` in the bridge PC's own browser
 
 2. **macOS firewall** — System Settings → Network → Firewall → Options → allow incoming connections for `hotc-print-bridge-macos` (or `hotc-print-bridge-macos-arm64`). The first time the bridge starts, macOS prompts you — click **Allow**.
 
-3. **Wifi client isolation ("AP isolation")** — many church/guest wifi networks block device-to-device traffic. Quick test: create a hotspot from the bridge PC and connect the phone to it; if the bridge works there, the SSID has isolation on. Ask IT to disable client isolation on the SSID the kiosks and bridge PC share.
+3. **Wifi client isolation ("AP isolation")** — many church/guest wifi networks block device-to-device traffic. Quick test: create a hotspot from the bridge PC and connect the phone to it; if the bridge works there, ask IT to check isolation or other restrictions on the church network. Ask IT to disable client isolation on the SSID the kiosks and bridge PC share.
 
 4. **`.local` name doesn't resolve on Windows** — `hotc-print-bridge.local` needs Bonjour, which ships with iTunes or Bonjour Print Services. Without it, paste the LAN IP shown in the bridge console (for example `https://192.168.1.42:9443`) into the Network bridge popover.
+
+## AirPrint and common bridge status messages
+
+AirPrint is available alongside the Bridge. Keep your working Bridge settings while testing it. Review landscape orientation and the correct 62 mm stock in the printer's available settings. A browser cannot command the Brother cutter or prove physical printing; cutter behavior depends on printer settings. A black strip or incorrect orientation is not a successful print. Select **Canceled / Not printed** and test the printer setup before retrying.
+
+- **`reachable: false`**: the bridge responds, but cannot reach the printer. Check power, cable/network address, and the installed printer.
+- **`transport: none`, `target: null`**: no printer target was detected. On macOS, install the Brother driver and add the printer, then restart the bridge. Ask the setup operator to check the configured printer name if automatic detection fails.
+- **`DNS_PROBE_FINISHED_NXDOMAIN`**: the bridge hostname did not resolve. Try its known LAN IP, such as `https://192.168.1.50:9443`, rather than changing certificate settings. `.local` discovery can behave differently in Chrome and Safari.
+- **Mac reports “killed”**: keep the existing working installation and ask the setup operator to check the downloaded package. Do not repeatedly reinstall or assume a new release has been published. Source installations need Node.js and the one-time installer; installer/startup behavior must be tested on the actual Mac.
+
+Downloads depend on the available release. A successful app update does not itself publish a new Print Bridge package.
