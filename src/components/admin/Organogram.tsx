@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ReactFlow, Background, Controls, Handle, Position, useNodesState, useNodesInitialized, useReactFlow, type Node, type NodeProps, type ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { TableRowActions } from "@/components/ui/table-row-actions";
 import { Network, Plus, LayoutGrid, UserRound, GripVertical } from "lucide-react";
 import { toast } from "sonner";
-import { canReportTo, layoutRoles, type OrgRole } from "@/lib/organogram";
+import { canReportTo, layoutRoles, reportingBranch, moveBranch, type OrgRole } from "@/lib/organogram";
 
 type Action = "above" | "below" | "edit" | "delete";
 type RoleNode = Node<{ role: OrgRole; team: string; editable: boolean; action: (role: OrgRole, action: Action) => void }, "role">;
@@ -51,6 +51,7 @@ export default function Organogram() {
   const [deleting, setDeleting] = useState<OrgRole | null>(null);
   const [flow, setFlow] = useState<ReactFlowInstance<RoleNode> | null>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<RoleNode>([]);
+  const dragPositions = useRef(new Map<string, { x: number; y: number }>());
   const { data: roles = EMPTY_ROLES, isLoading, error } = useQuery({
     queryKey: ['organogram', isAdmin], enabled: !authLoading,
     queryFn: async () => {
@@ -79,6 +80,15 @@ export default function Organogram() {
     const { error } = await supabase.from('org_positions').update(patch).eq('id', id).select('id').single();
     if (error) throw error;
   }, onSuccess: invalidate, onError: (e: Error) => { toast.error(e.message); invalidate(); } });
+  const saveBranch = useMutation({ mutationFn: async ({ positions, root, parent }: { positions: Map<string, { x: number; y: number }>; root: string; parent?: string }) => {
+    const results = await Promise.all([...positions].map(async ([id, position]) => {
+      const patch = id === root && parent ? { ...position, parent_id: parent } : position;
+      const { error } = await supabase.from('org_positions').update(patch).eq('id', id).select('id').single();
+      return error;
+    }));
+    const error = results.find(Boolean);
+    if (error) throw error;
+  }, onSuccess: (_, { parent }) => { invalidate(); if (parent) toast.success('Reporting line updated'); }, onError: (e: Error) => { toast.error(e.message); invalidate(); } });
   const save = useMutation({ mutationFn: async (values: { title: string; parent: string; person: string; team: string }) => {
     const { data, error } = await supabase.rpc('save_org_position', {
       _id: editor?.mode === 'edit' ? editor.anchor.id : null,
@@ -115,11 +125,28 @@ export default function Organogram() {
       <Button variant="outline" size="sm" onClick={() => flow?.fitView({ padding: 0.25, maxZoom: 1 })}>Fit chart</Button>
       {isAdmin && <><Button variant="outline" size="sm" disabled={arrange.isPending || !roles.length} onClick={() => arrange.mutate()}><LayoutGrid className="h-4 w-4 mr-2" />Auto-arrange</Button><Button size="sm" onClick={() => setEditor({ mode: 'new' })}><Plus className="h-4 w-4 mr-2" />Add role</Button></>}
     </div></div>
-    <p className="text-sm text-muted-foreground">{isAdmin ? 'Drag cards to arrange them; drop a card onto another to change who it reports to. Use the dots to add roles above or below. You can also connect the bottom dot of a supervisor to the top dot of a direct report.' : 'Explore our leadership structure. Drag the background to pan, or use the zoom controls.'}</p>
+    <p className="text-sm text-muted-foreground">{isAdmin ? 'Drag a role to move it and everyone beneath it together; drop it onto another role to change who it reports to. Use the dots to add roles above or below. You can also connect the bottom dot of a supervisor to the top dot of a direct report.' : 'Explore our leadership structure. Drag the background to pan, or use the zoom controls.'}</p>
     {error ? <p className="text-destructive" role="alert">Unable to load the chart: {error.message}</p> : isLoading || authLoading ? <p>Loading organogram…</p> : <div className="relative h-[min(72dvh,850px)] min-h-[400px] w-full overflow-hidden rounded-xl border bg-muted/30" data-testid="organogram-canvas" style={{ '--xy-background-color': 'hsl(var(--muted) / 0.3)', '--xy-controls-button-background-color': 'hsl(var(--card))', '--xy-controls-button-color': 'hsl(var(--foreground))' } as React.CSSProperties}>
       <ReactFlow<RoleNode> nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onInit={setFlow} fitView fitViewOptions={{ padding: 0.3, maxZoom: 1 }} minZoom={0.15} maxZoom={1.8} nodesDraggable={isAdmin} nodesConnectable={isAdmin} elementsSelectable={isAdmin} deleteKeyCode={null} zoomOnScroll zoomOnPinch panOnDrag preventScrolling
         onConnect={c => isAdmin && reparent(c.target, c.source)} isValidConnection={c => isAdmin && canReportTo(roles, c.target, c.source)}
-        onNodeDragStop={(_, node) => { if (!isAdmin) return; const target = nodes.find(n => n.id !== node.id && Math.abs(n.position.x - node.position.x) < 110 && Math.abs(n.position.y - node.position.y) < 75); if (target) { reparent(node.id, target.id); invalidate(); } else change.mutate({ id: node.id, patch: node.position }); }}>
+        onNodeDragStart={(_, node) => {
+          if (!isAdmin) return;
+          const branch = reportingBranch(roles, node.id);
+          dragPositions.current = new Map((flow?.getNodes() ?? nodes).filter(n => branch.has(n.id)).map(n => [n.id, { ...n.position }]));
+        }}
+        onNodeDrag={(_, node) => {
+          if (!isAdmin) return;
+          const positions = moveBranch(dragPositions.current, node.id, node.position);
+          setNodes(current => current.map(n => positions.has(n.id) ? { ...n, position: positions.get(n.id) } : n));
+        }}
+        onNodeDragStop={(_, node) => {
+          if (!isAdmin) return;
+          const positions = moveBranch(dragPositions.current, node.id, node.position);
+          const target = (flow?.getNodes() ?? nodes).find(n => !positions.has(n.id) && Math.abs(n.position.x - node.position.x) < 110 && Math.abs(n.position.y - node.position.y) < 75);
+          setNodes(current => current.map(n => positions.has(n.id) ? { ...n, position: positions.get(n.id) } : n));
+          saveBranch.mutate({ positions, root: node.id, parent: target?.id });
+          dragPositions.current = new Map();
+        }}>
         <InitialFit signature={roles.map(r => r.id).join(',')} /><Background gap={24} color="hsl(var(--border))" /><Controls showInteractive={false} />
       </ReactFlow>
       {!roles.length && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><div className="text-center p-6"><Network className="h-10 w-10 mx-auto text-primary mb-3" /><p className="font-semibold">Start with any role</p><p className="text-sm text-muted-foreground">Build up or down as your community grows.</p></div></div>}

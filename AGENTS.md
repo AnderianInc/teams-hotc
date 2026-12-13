@@ -28,4 +28,5 @@
 - Affinity metadata is discoverable only to recognized members (role, team, or directory-linked profile), but membership lists remain private to each group; self-join and self-leave are database-scoped to the caller's canonical identity.
 
 - Both organogram views use the shared React Flow role canvas backed by org_positions; chart roles do not grant app access or mutate profile privileges.
+- Organogram dragging translates a drag-start snapshot of the entire reporting branch and saves all moved positions after drop, preserving relative spacing without cumulative drift.
 - Org hierarchy mutations are admin-scoped with database cycle guards and atomic insert-above operations; signed-in chart reads expose only titles, names and structure.

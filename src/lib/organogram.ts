@@ -1,5 +1,28 @@
 export type OrgRole = { id: string; title: string; parent_id: string | null; team_id: string | null; x: number | null; y: number | null; full_name: string | null; profile_id?: string | null };
 
+export function reportingBranch(roles: Pick<OrgRole, 'id' | 'parent_id'>[], root: string): Set<string> {
+  const branch = new Set<string>([root]);
+  const queue = [root];
+  for (let i = 0; i < queue.length; i++) {
+    for (const role of roles) {
+      if (role.parent_id === queue[i] && !branch.has(role.id)) {
+        branch.add(role.id);
+        queue.push(role.id);
+      }
+    }
+  }
+  return branch;
+}
+
+export function moveBranch(positions: Map<string, { x: number; y: number }>, root: string, destination: { x: number; y: number }) {
+  const origin = positions.get(root);
+  if (!origin) return new Map<string, { x: number; y: number }>();
+  return new Map([...positions].map(([id, position]) => [id, {
+    x: position.x + destination.x - origin.x,
+    y: position.y + destination.y - origin.y,
+  }]));
+}
+
 export function canReportTo(roles: Pick<OrgRole, 'id' | 'parent_id'>[], id: string, parent: string | null): boolean {
   const seen = new Set<string>([id]);
   let current = parent;
