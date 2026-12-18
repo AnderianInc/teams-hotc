@@ -1,7 +1,7 @@
 // Service worker push event handler — imported by the generated Workbox SW
 self.addEventListener("push", function (event) {
   const data = event.data ? event.data.json() : {};
-  const title = data.title || "HOTC Volunteers";
+  const title = data.title || "Kingdom Builders";
   const options = {
     body: data.body || "You have a new notification. Open the app to view it.",
     icon: "/favicon.ico",

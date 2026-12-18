@@ -39,8 +39,8 @@ serve(async (req) => {
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-        <h2 style="margin: 0 0 16px;">Reset your HOTC password</h2>
-        <p>We received a request to reset the password for your HOTC Volunteer Hub account.</p>
+        <h2 style="margin: 0 0 16px;">Reset your Kingdom Builders password</h2>
+        <p>We received a request to reset the password for your Kingdom Builders account.</p>
         <p style="margin: 24px 0;">
           <a href="${actionLink}" style="background:#0f172a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">
             Reset password
@@ -65,7 +65,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "HOTC <community@hotc.life>",
         to: [email],
-        subject: "Reset your HOTC password",
+        subject: "Reset your Kingdom Builders password",
         html,
       }),
     });
@@ -77,7 +77,7 @@ serve(async (req) => {
     try {
       await admin.from("email_log").insert({
         to_email: email,
-        subject: "Reset your HOTC password",
+        subject: "Reset your Kingdom Builders password",
         body_html: html,
         status: "sent",
       });

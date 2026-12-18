@@ -30,7 +30,7 @@ export default function Landing() {
       {/* Nav */}
       <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="container flex items-center justify-between h-16">
-          <span className="font-display font-bold text-xl text-primary">HOTC Volunteers</span>
+          <span className="font-display font-bold text-xl text-primary">Kingdom Builders</span>
           <Link
             to="/login"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
@@ -46,7 +46,7 @@ export default function Landing() {
           Serving made <span className="text-primary">simple</span> for the whole church team
         </h1>
         <p className="text-muted-foreground text-lg max-w-xl mx-auto mb-10">
-          The HOTC Volunteer Hub — one place for your teams, kids check-in, guest follow-up,
+          Kingdom Builders — one place for your teams, kids check-in, guest follow-up,
           and church directory.
         </p>
         <Link

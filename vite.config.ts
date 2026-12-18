@@ -20,9 +20,9 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico"],
       manifest: {
-        name: "HOTC Volunteers",
-        short_name: "HOTC",
-        description: "Church volunteer management and kids check-in",
+        name: "Kingdom Builders",
+        short_name: "Kingdom Builders",
+        description: "Kingdom Builders — serving together at House of Transformation Church",
         theme_color: "#1a1a2e",
         background_color: "#1a1a2e",
         display: "standalone",

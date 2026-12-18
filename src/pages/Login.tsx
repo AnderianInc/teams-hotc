@@ -60,7 +60,7 @@ export default function Login() {
           </CardTitle>
           <CardDescription>
             {mode === "login"
-              ? "Sign in to the HOTC Volunteer Hub"
+              ? "Sign in to Kingdom Builders"
               : "Enter your email to receive a reset link"}
           </CardDescription>
         </CardHeader>

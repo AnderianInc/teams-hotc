@@ -1,4 +1,4 @@
-# Welcome to HOTC Volunteer Hub
+# Welcome to Kingdom Builders
 
 This is the operations hub for House of Transformation Church: serving together, welcoming people, planning services, and helping members belong.
 

@@ -1,6 +1,6 @@
 # HOTC Print Bridge
 
-A tiny LAN server that lets the HOTC Volunteer Hub web app print Brother QL
+A tiny LAN server that lets the Kingdom Builders web app print Brother QL
 labels from **any device on the church wifi** — iPads, Android tablets, phones,
 or laptops.
 

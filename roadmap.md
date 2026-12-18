@@ -170,3 +170,7 @@
 
 - [x] Add confirmed first campus: Koinonia
 - [ ] Appoint Koinonia campus pastor (waiting for user's selection)
+
+## Current — Kingdom Builders rebrand
+- [x] Replace app-name references in pages, help, metadata, installed app, push defaults and outgoing communications; email functions deployed, templates had no old app-name references
+- [x] Verify desktop/mobile branding, help guide, installed-app manifest, signed-in sidebar and unchanged navigation; email delivery and existing installed shortcuts not exercised

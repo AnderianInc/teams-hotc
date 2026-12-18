@@ -14,7 +14,7 @@ function PublicNav() {
     <header className="sticky top-0 z-10 border-b border-border bg-card">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         <Link to="/" className="font-display font-bold text-lg text-primary">
-          HOTC Volunteers
+          Kingdom Builders
         </Link>
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {NAV_LINKS.map((l) =>
@@ -44,7 +44,7 @@ function PublicFooter() {
   return (
     <footer className="mt-12 border-t border-border bg-card/60">
       <div className="mx-auto max-w-3xl space-y-3 px-4 py-8">
-        <p className="font-display font-bold text-primary">HOTC Volunteers</p>
+        <p className="font-display font-bold text-primary">Kingdom Builders</p>
         <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link to="/" className="text-muted-foreground hover:text-foreground hover:underline">Home</Link>
           <Link to="/join-team" className="text-muted-foreground hover:text-foreground hover:underline">Join the Mission</Link>

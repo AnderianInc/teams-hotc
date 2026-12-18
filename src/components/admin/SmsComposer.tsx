@@ -239,7 +239,7 @@ export default function SmsComposer({
     setMode("single");
     setTo(profile.phone);
     setToName(profile.full_name || "Test");
-    setBody(`Test from HOTC Volunteer Hub at ${new Date().toLocaleTimeString()} — if you see this, SMS is working ✅`);
+    setBody(`Test from Kingdom Builders at ${new Date().toLocaleTimeString()} — if you see this, SMS is working ✅`);
     toast.info("Test message ready — click Send Text to deliver");
   };
 

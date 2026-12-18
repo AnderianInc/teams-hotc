@@ -1,4 +1,4 @@
-# HOTC Volunteers — Project Tracker
+# Kingdom Builders — Project Tracker
 
 > Last updated: 2026-04-26  
 > Branch: `claude/review-missing-feature-avBNS`
@@ -19,7 +19,7 @@
 
 ## 1. Project Summary
 
-**HOTC Volunteers** is a church volunteer management platform for House of the Cross. It covers three core areas:
+**Kingdom Builders** is a church volunteer management platform for House of the Cross. It covers three core areas:
 
 | Area | Description |
 |---|---|

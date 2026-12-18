@@ -84,7 +84,7 @@ export default function Help() {
           </div>
           <div>
             <h1 className="text-3xl font-display font-bold tracking-tight">Help Center</h1>
-            <p className="text-muted-foreground">How to use HOTC Volunteer Hub</p>
+            <p className="text-muted-foreground">How to use Kingdom Builders</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

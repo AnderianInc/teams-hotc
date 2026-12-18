@@ -97,7 +97,7 @@ export function AppSidebar() {
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-display font-semibold text-sidebar-foreground group-hover:text-sidebar-foreground/80">
-              HOTC Volunteers
+              Kingdom Builders
             </span>
             <span className="text-xs text-sidebar-foreground/60 truncate max-w-[160px]">
               {profile}

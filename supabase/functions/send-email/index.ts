@@ -63,7 +63,7 @@ function wrapTemplate(innerHtml: string, subject: string, unsubscribeUrl?: strin
         <tr>
           <td style="background-color:#0f172a;padding:24px 32px;">
             <div style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.3px;">House of Transformation Church</div>
-            <div style="color:#94a3b8;font-size:12px;margin-top:2px;">HOTC Volunteer &amp; Community Hub</div>
+            <div style="color:#94a3b8;font-size:12px;margin-top:2px;">Kingdom Builders</div>
           </td>
         </tr>
         <tr>

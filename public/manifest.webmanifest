@@ -1,7 +1,7 @@
 {
-  "name": "HOTC Volunteer Hub",
-  "short_name": "HOTC Volunteers",
-  "description": "teams.hotc.life — volunteer, roster & children's ministry hub.",
+  "name": "Kingdom Builders",
+  "short_name": "Kingdom Builders",
+  "description": "Kingdom Builders — serving together at House of Transformation Church.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
