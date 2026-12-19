@@ -28,7 +28,7 @@ Records that already exist are skipped, so it is safe to fix the error rows and 
 | `parent1_name` | Yes | |
 | `parent1_phone` | No | Used to spot a family that already exists; a matching phone is skipped. |
 | `parent2_name`, `parent2_phone` | No | |
-| `children` | No | One entry per child, written as `Name|date of birth|group`, with dates as `YYYY-MM-DD`. Separate several children with a semicolon. |
+| `children` | No | One entry per child: name, date of birth (`YYYY-MM-DD`) and group, separated by a vertical bar. Separate several children with a semicolon. See the example below. |
 
 Example for two children: `Emma Smith|2015-06-12|elementary; Noah Smith|2018-03-02|preschool`
 
