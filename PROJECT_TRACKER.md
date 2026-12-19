@@ -1,549 +1,241 @@
 # Kingdom Builders — Project Tracker
 
-> Last updated: 2026-04-26  
-> Branch: `claude/review-missing-feature-avBNS`
+> Last reviewed: 2026-12-19 (checked against the code on `main`)
+> Previous review: 2026-04-26
+> Day-to-day task list: `roadmap.md` · User guides: Help Center (`/help`)
 
 ---
 
 ## Table of Contents
 
 1. [Project Summary](#1-project-summary)
-2. [Current Feature Inventory](#2-current-feature-inventory)
-3. [Known Gaps & Bugs](#3-known-gaps--bugs)
-4. [Planned Feature: Enhanced Follow-Up System (Inreach & Outreach)](#4-planned-feature-enhanced-follow-up-system-inreach--outreach)
-5. [Planned Feature: Push Notification System](#5-planned-feature-push-notification-system)
-6. [Implementation Roadmap](#6-implementation-roadmap)
-7. [Database Changes Required](#7-database-changes-required)
+2. [What Is Built](#2-what-is-built)
+3. [Status of the April 2026 Plan](#3-status-of-the-april-2026-plan)
+4. [Open Items](#4-open-items)
+5. [Planned Next](#5-planned-next)
+6. [Known Technical Risks](#6-known-technical-risks)
+7. [Documentation Status](#7-documentation-status)
+8. [Change Log](#8-change-log)
 
 ---
 
 ## 1. Project Summary
 
-**Kingdom Builders** is a church volunteer management platform for House of the Cross. It covers three core areas:
+**Kingdom Builders** (formerly HOTC Volunteers / HOTC Volunteer Hub) is the church management platform for **House of Transformation Church (HOTC)**. Primary address: `teams.hotc.life`.
 
 | Area | Description |
 |---|---|
-| Kids Check-In | Offline-first kiosk with family search, room assignment, and thermal receipt printing |
-| First Impressions | Visitor tracking, follow-up queue, and QR check-in |
-| Admin Panel | Volunteer, team, roster, attendance, directory, communications, and feedback management |
+| Welcome & First Impressions | Shared `/welcome` QR page, returning-device recognition, visitor follow-up, outreach pipeline |
+| Children & Young Adults | Check-in, guardian pickup, label printing, Young Adults attendance and name tags |
+| Teams & Serving | Teams, volunteers, roster calendar, availability, Join the Mission, onboarding pipeline |
+| Services | Order of Service, collaborative team planning, Worship setlists, weekly automation |
+| People | Church Directory, families, attendance, inreach, Life Groups and Affinity Groups, Org Chart |
+| Communications | Email, SMS, templates, contact groups, scheduled sends, Events workflows |
+| Platform | Roles and access, notifications, Help Center, installable offline-capable app |
 
-**Stack:** React 18 + TypeScript · Vite · Tailwind CSS + shadcn/ui · TanStack Query · Supabase (PostgreSQL + Auth) · PWA (IndexedDB offline)
+**Stack:** React 18 + TypeScript · Vite 5 · Tailwind CSS 3 + shadcn/ui · TanStack Query · React Flow (`@xyflow/react`) · Recharts · Lovable Cloud (database, sign-in, backend functions, scheduled jobs) · PWA with IndexedDB offline queue · Resend (email) · Twilio (SMS) · Node print bridge for Brother QL printers
+
+**Roles:** Admin, Staff, Team Lead, Member. Team types: Ministry, Volunteer, Staff.
 
 ---
 
-## 2. Current Feature Inventory
+## 2. What Is Built
 
-### Authentication & Access
-- [x] Email/password login with Supabase Auth
-- [x] Role-based access: `admin`, `team_lead`, `member`, `staff`
-- [x] Protected routes with role guards
-- [x] Password reset flow
-- [x] Profile completion onboarding
+### Sign-in & access
+- [x] Email/password sign-in, password reset, profile completion via magic link (`/complete-profile`)
+- [x] Role-based access (Admin, Staff, Team Lead, Member) with protected pages
+- [x] Ownership-only profile updates with a separate privilege-protection guard
+- [x] Account deletion requests with admin approval
 
-### Volunteer & Team Management
-- [x] Multi-team volunteer coordination
-- [x] Team role types (customizable per team)
-- [x] Volunteer invitations (Supabase Edge Function)
-- [x] Resend invites, edit/delete volunteers
-- [x] Multi-team membership editing
+### Welcome & First Impressions
+- [x] Shared `/welcome` page: signed-in check-in, remembered device, phone lookup, first-time registration
+- [x] Device recognition with opaque hashed tokens; "Forget this device"; admin device counts and revocation
+- [x] Duplicate-safe registration (name and contact details matched together)
+- [x] Inline lookup errors with phone number carried into registration
+- [x] Visitor list, follow-up queue with activity log, overdue highlighting, CSV export
+- [x] Outreach pipeline through to member, including Growth Track
+- [x] Welcome email and next-day welcome follow-up text
+- [x] SMS consent enforcement, `/sms-policy`, `/proof-of-consent`, `/unsubscribe`
 
-### Kids Check-In
-- [x] Family/child search by name or parent phone
-- [x] Child registration with family links
-- [x] Room assignment by grade group
-- [x] Offline-first with IndexedDB caching + auto-sync queue
-- [x] Thermal receipt printing (Brother printer integration)
-- [x] Medical notes and allergy tracking
-- [x] Check-in confirmation flow
+### Events (owns all automated messaging)
+- [x] Events list, manual setup, AI setup wizard, workflow builder, event dashboard
+- [x] Public registration at `/e/:slug`, `/upcoming-events`, `/interest-meeting`
+- [x] Editable email/SMS templates and workflow steps rendered at send time
+- [x] Registration and message menus with edit/delete (unsent messages only)
+- [x] Read-only legacy outreach archive with JSON/CSV backups
 
-### Visitor & First Impressions
-- [x] Attendee list (visitors and members)
-- [x] Follow-up queue with status tracking (`pending → contacted → connected → closed / no_response`)
-- [x] Attendee relationship tracking (family/connections)
-- [x] QR code generation for contactless check-in
-- [x] Email follow-up from the follow-up queue
+### Children's Ministry & Young Adults
+- [x] Family and child search, registration, Families tab with quick edit and Add Child
+- [x] Age-based classes from date of birth: Little Lambs 0–4, Kingdom Kids 5–9, Young Leaders 10–14
+- [x] Eligibility enforced in the app and in the database, including offline sync
+- [x] Guardian pickup / check-out with pickup codes
+- [x] Label printing confirmed by the operator before attendance is saved
+- [x] Reprint labels from today's check-ins, search and success screens
+- [x] Young Adults (15–19) daily attendance roster and name-tag printing
+- [x] Offline-first kiosk with local cache and sync queue
 
-### Admin Panel (8 sections)
-- [x] Volunteers: invite, edit, delete, resend invites
-- [x] Teams: create/edit teams, assign volunteers
-- [x] Roster/Calendar: event creation, recurring events, volunteer assignment
-- [x] Attendance: weekly tracking and analytics
-- [x] Directory: full church directory with family management
-- [x] Communications: email templates, AI-powered drafting, email log
+### Printing
+- [x] Print Bridge (Node) for Brother QL printers, including the cutter
+- [x] AirPrint option with landscape 104 × 62 mm labels
+- [x] macOS one-time installer, background service, login startup toggle, Desktop start/stop control
+- [x] Web Bluetooth / USB support for the QL-800 series
+
+### Teams & serving
+- [x] Teams, team role types, multi-team membership, search-before-invite
+- [x] Roster calendar with recurring events, cross-team conflict visibility, accept/decline
+- [x] Volunteer availability on the profile, checked when assigning
+- [x] Join the Mission (`/join-team`): lookup by name, email or phone; serving commitment; welcome email
+- [x] Volunteer onboarding pipeline: Interested → Training → Volunteer
+- [x] Public Code of Conduct (`/code-of-conduct`): Rules of Engagement and A through E virtues
+
+### Services
+- [x] Order of Service and run sheet, guest names without directory entries
+- [x] Atomic draft creation/reset from templates or past services
+- [x] Team-scoped planning: each team manages its own draft slots; published services are frozen
+- [x] Worship setlists shared with the Order of Service
+- [x] Automatic weekly draft (Monday) and admin reminder (Tuesday 09:00 Pacific), editable settings and copy
+
+### People
+- [x] Church Directory with individual and family detail pages
+- [x] Weekly attendance with trend charts and CSV export; linked attendance kept in sync
+- [x] Inreach dashboard with engagement bands (Active, Drifting, At Risk, Inactive) and trigger settings
+- [x] Birthday emails (daily, Pacific)
+- [x] Bulk import for volunteers and families
+- [x] Life Groups (`/groups`): Household → Community → Network → Hub → Campus
+  - Any level can be created on its own and associated later
+  - Target of five with alerts; five-group formation prompt
+  - One household per person; multi-select member assignment; unassigned members queue
+  - Upper-level rosters come from the leaders of the groups beneath
+  - Suggested names in the form `LEVEL A0001`
+  - First campus: Koinonia
+- [x] Affinity Groups: optional, extensible, private member lists, self-join and self-leave
+- [x] New-member alerts to admins, and to the campus pastor once the member is linked to their campus
+- [x] Org Chart (`/org-chart`): draggable role cards, whole branch moves together, drop to change reporting line, add role above/below, vacant roles, read-only for non-admins
+
+### Communications
+- [x] Email composer with AI drafting, templates with placeholders, email log, scheduled emails
+- [x] SMS composer, scheduled texts, inbound replies, opt-out handling, SMS log
+- [x] Contact groups (static and smart) for multi-send
 - [x] Feedback: submission, admin review and response
-- [x] Requests: GDPR-style account deletion management
 
-### Infrastructure
-- [x] PWA with service worker and offline caching
-- [x] Row-level security (RLS) on all Supabase tables
-- [x] React Query server-state caching with invalidation
-- [x] Supabase Edge Functions (invite, send-email)
+### Notifications
+- [x] In-app bell and drawer, per-category settings, browser push
+- [x] In place: roster assigned, roster reminder, follow-up assigned, follow-up overdue, feedback received, inreach trigger, inactive volunteer, new member
 
----
-
-## 3. Known Gaps & Bugs
-
-### Bug: Roster Calendar RLS (Team Leads)
-
-**Severity:** High — team leads cannot create or delete roster events.
-
-**Root cause:** Roster events are now top-level entities (`team_id = NULL`) with teams linked via `roster_event_teams` junction table. Existing RLS policies on `roster_events` for team leads still require `team_id IS NOT NULL`, so all insert/update/delete operations silently fail for non-admins.
-
-**Fix required:**
-- Add `is_any_team_lead(user_id uuid)` helper function to check if a user leads ANY team
-- Update INSERT / UPDATE / DELETE policies on `roster_events` to allow team leads when `team_id IS NULL`
-- Files: new Supabase migration + `src/components/admin/RosterCalendarView.tsx` (better error toasts) + `src/components/teams/RosterEventManager.tsx`
+### Help Center
+- [x] Role-filtered guides at `/help` (27 articles), public and signed-in views
 
 ---
 
-### Gap: No Data Export / Reporting
+## 3. Status of the April 2026 Plan
 
-**Impact:** Admins cannot export volunteer lists, attendance reports, family data, or follow-up summaries to CSV/Excel for external use (e.g., board reports, pastoral reviews).
+| April item | Status |
+|---|---|
+| Roster Calendar access for team leads | Done |
+| Push notifications and in-app bell | Done |
+| Follow-up activity log, assignee and overdue handling | Done |
+| Outreach pipeline | Done |
+| Welcome email automation | Done |
+| Inreach dashboard, engagement bands, trigger settings | Done |
+| Data export (volunteers, attendance, follow-ups) | Done |
+| Attendance trend charts | Done |
+| Bulk import (volunteers, families) | Done |
+| Kids check-out / guardian pickup | Done |
+| Volunteer availability | Done |
+| Email template placeholders | Done |
+| "First visit logged" alert to First Impressions lead | Not confirmed — label exists, no sender found |
+| "Deletion request" alert to admins | Not confirmed — shown in admin tasks, no bell alert found |
+| Engagement summary PDF | Not built (was optional) |
 
-**Scope:** Admin panel — Volunteers, Attendance, Directory, and Follow-Up sections.
-
----
-
-### Gap: No Bulk Import
-
-**Impact:** Onboarding a large congregation requires manual entry one-by-one. No CSV import for volunteers, families, or attendees.
-
----
-
-### Gap: No Kids Check-Out Flow
-
-**Impact:** The system records who checked in but has no way to record pickup/checkout, so there is no way to confirm a child was released to the correct guardian.
-
----
-
-### Gap: No Volunteer Availability / Scheduling Preferences
-
-**Impact:** Roster assignments are manual with no awareness of a volunteer's availability windows or scheduling preferences. Team leads have no visibility into who is available for a given date.
+The detailed designs and SQL from the April tracker have been removed; the database is now the source of truth.
 
 ---
 
-### Gap: Email Template Placeholder Substitution
+## 4. Open Items
 
-**Impact:** Email templates define placeholder arrays but the substitution of real values (e.g., `{{first_name}}`) is not wired up in the send flow.
+### Waiting on the church
+- [ ] Appoint the Koinonia campus pastor
+- [ ] Publish Print Bridge release `print-bridge-v1.2.1` and test install and login startup on a real Mac
+- [ ] Confirm real iPad and PC label output on the Brother printers (62 mm stock)
+- [ ] Decide whether to hide USB/bridge options once AirPrint testing is complete
+- [ ] Service time(s) and address for confirmation messages (placeholders in use)
+- [ ] Default location text for interest meetings
+- [ ] Publish the app: changes since 2026-12-05 are not yet live
 
----
-
-### Gap: No Analytics Export / Dashboard Charts
-
-**Impact:** `WeeklyAttendance` collects data but there are no trend charts, period comparisons, or downloadable attendance reports.
-
----
-
-### Gap: No Push Notifications
-
-**Impact:** All communication is pull-based (users must open the app). There is no mechanism to alert team leads about new follow-ups, remind volunteers of upcoming assignments, or notify admins of new requests. Covered in detail in [Section 5](#5-planned-feature-push-notification-system).
-
----
-
-### Gap: Inreach & Outreach Follow-Up System
-
-**Impact:** The existing follow-up queue (under First Impressions) is designed only for visitor outreach and lacks the ability to track member engagement, volunteer participation health, and the full inreach lifecycle. Covered in detail in [Section 4](#4-planned-feature-enhanced-follow-up-system-inreach--outreach).
+### Open in the app
+- [ ] Every signed-in account can see service templates (open security finding)
+- [ ] Texting event registrants who are not in the directory may be blocked by consent checks (email works)
+- [ ] Join the Mission welcome email has not been test-sent
+- [ ] No message is sent to people with duties when an Order of Service is published
+- [ ] Groups have no built-in messaging (deliberately skipped for now)
 
 ---
 
-## 4. Planned Feature: Enhanced Follow-Up System (Inreach & Outreach)
+## 5. Planned Next
 
-### 4.1 Problem Statement
+### 5.1 Connect Hub on `/welcome` (agreed, not built)
+One QR code and address for everything, keeping today's first-timer and member check-in:
+- [ ] Prayer requests routed to a pastoral care queue
+- [ ] Feedback
+- [ ] Giving link
+- [ ] Testimony requests with sharing preferences
+- [ ] Admin-managed tiles to add, edit, reorder or hide options
+- Pending: giving page address
 
-The current `follow_ups` table and `FollowUpList` component were built exclusively for the First Impressions / visitor outreach use case. There is no system to:
+### 5.2 Weekly text reminders (agreed, not built)
+- [ ] Reminder to send a post-Sunday encouragement text
+- [ ] Reminder to send a Saturday evening "come expecting a miracle" text
+- [ ] Two starter templates with shortcuts into the SMS composer
+- Pending: Monday or Tuesday morning for the post-Sunday reminder
 
-- Proactively track the engagement health of existing members
-- Identify volunteers who are becoming inactive or disengaged
-- Automate the outreach lifecycle for first-time attendees (beyond manual queue entry)
-- Distinguish between a pastoral inreach task vs. an evangelistic outreach task
-- Assign follow-ups to specific team members with accountability and reminders
+### 5.3 Express mobile children's check-in (discussed)
+- [ ] Parent checks children in from their phone; labels print at the Kids desk
+- [ ] NFC: tap signs work today with the `/welcome` address; badge/keyfob tap needs a saved tag ID and a desk reader
 
-### 4.2 Inreach — Member Engagement Tracking
+### 5.4 Backlog
+- [ ] AI help assistant (per-user conversation, help articles as context, chat bubble)
+- [ ] Android label printing
+- [ ] Social media posting (deferred)
 
-**Goal:** Ensure every member is known, cared for, and connected.
+---
 
-#### Engagement Scoring
-- Compute a per-member engagement score based on:
-  - Attendance frequency (weekly_attendance records)
-  - Volunteer shift participation (roster_entries)
-  - Last seen / last contacted date
-  - Response to past follow-ups
-- Score bands: `Active`, `Drifting` (missed 2–4 weeks), `At Risk` (5–8 weeks), `Inactive` (9+ weeks)
+## 6. Known Technical Risks
 
-#### Automatic Inreach Triggers
-- When a member's attendance drops below their baseline → auto-create an inreach follow-up task and assign to their team lead or a designated pastoral care person
-- When a volunteer has had zero roster assignments in 30 days → flag for team lead review
-- When a volunteer declines multiple event assignments → flag for conversation
+These are places where two parts of the app do the same job separately and can drift apart.
 
-#### Inreach Follow-Up Lifecycle
-```
-identified → assigned → contacted → conversation_held → resolved / ongoing
-```
-
-#### Inreach Dashboard (new admin section)
-- Table of all members sorted by engagement score (lowest first)
-- Filters: score band, team, last contact date, assigned-to
-- Quick-assign follow-up from the table row
-- Engagement trend chart per member
-- Team-level engagement health summary (% active per team)
-
-### 4.3 Outreach — Visitor & Pre-Attendee Tracking
-
-**Goal:** No first-time visitor falls through the cracks; every pre-attendee is warmly pursued.
-
-#### First-Time Attendee Automation
-- When an attendee is logged with `first_visit_date = today` and `is_member = false` → automatically create an outreach follow-up task (assigned to the First Impressions team lead or a configurable default assignee)
-- Send a welcome email within 24 hours using an email template (today this is manual)
-- Schedule a text/call follow-up for day 3 and day 7 post-visit
-
-#### Pre-Attendee / Cold Outreach
-- New contact type: `prospect` (does not require a visit record)
-- Track referral source, connection to existing members, notes, and interest level
-- Pipeline stages: `interested → invited → visited → connected → member`
-
-#### Outreach Follow-Up Lifecycle
-```
-new_contact → welcome_sent → follow_up_scheduled → contacted → returning_visitor → connected → member
-```
-
-#### Outreach Dashboard (enhance existing First Impressions)
-- Separate tabs: `Visitors` (existing) | `Follow-Up Queue` (existing, enhanced) | `Pipeline` (new)
-- Pipeline Kanban or table view showing each prospect/visitor's current stage
-- Days-since-first-visit metric on each card
-- Conversion funnel chart: visitors → connected → member over time
-
-### 4.4 Shared Infrastructure
-
-Both inreach and outreach tasks will share an enhanced follow-up data model (see [Section 7](#7-database-changes-required)) and a unified assignment + notification workflow.
-
-#### Assignment & Accountability
-- Every follow-up task must have an `assigned_to` (profile ID) — currently optional
-- Assignees receive a push notification when assigned (see Section 5)
-- Assignees can log interaction notes directly on the follow-up task (follow-up activity log)
-- Overdue tasks (past `due_date`) surface prominently in the assignee's dashboard
-
-#### Activity Log on Each Follow-Up
-Each follow-up will have a child `follow_up_activities` table:
-```
-id, follow_up_id, actor_id, activity_type (note|call|email|text|visit|status_change), content, created_at
-```
-This gives a full timeline of every interaction for pastoral accountability.
-
-#### Bulk Operations
-- Bulk assign follow-ups to a team member
-- Bulk mark as contacted / closed
-- Bulk reassign when a team member is unavailable
-
-### 4.5 New UI Sections Required
-
-| Component | Location | Description |
+| Area | Risk | Size of fix |
 |---|---|---|
-| `InreachDashboard` | `/admin?tab=inreach` | Member engagement overview, score table, trigger management |
-| `EngagementScoreCard` | Admin > Inreach | Per-member score badge + trend sparkline |
-| `FollowUpActivityLog` | Follow-up detail drawer | Timeline of interactions on a single follow-up |
-| `OutreachPipeline` | First Impressions > Pipeline tab | Kanban/table of visitor pipeline stages |
-| `AutoTriggerSettings` | Admin > Settings (new) | Configure automation rules (thresholds, default assignees) |
-| Enhanced `FollowUpList` | First Impressions | Add `type` filter (inreach/outreach), assignee filter, overdue highlight |
+| Kids offline check-in | Offline replay does not save the pickup code and can miss the service | Large |
+| Events sending | Immediate and scheduled sends handle failures and cancellations differently | Small |
+| Kids class selection | App and database choose the room separately; overlapping ages or midnight birthdays can differ | Large |
+| Org Chart layout saves | Branch drag and auto-arrange save one card at a time; a failure can leave a branch half moved | Large |
+| Today's check-ins vs pickup | The two lists use different day boundaries | Small |
+| Org Chart titles | Editing a filled role does not update the staff title shown in Directory and Profile | Decision needed |
+| Text recipients | Recipient picker and Load group apply opt-in rules differently | Small |
+| New run sheets | Three entry points copy different content from a template | Large |
 
 ---
 
-## 5. Planned Feature: Push Notification System
+## 7. Documentation Status
 
-### 5.1 Problem Statement
-
-The app is entirely pull-based. Users must open it to discover new assignments, overdue follow-ups, or pending admin actions. This causes:
-- Missed volunteer shift assignments
-- Stale follow-up queues (tasks sit unactioned)
-- Slow admin response to deletion/feedback requests
-
-### 5.2 Notification Categories
-
-| Category | Trigger | Recipient |
-|---|---|---|
-| `follow_up_assigned` | A follow-up task is assigned to a user | Assignee |
-| `follow_up_overdue` | A follow-up passes its due_date unresolved | Assignee + their team lead |
-| `roster_assigned` | A volunteer is assigned to a roster event | That volunteer |
-| `roster_reminder` | 24h before a roster event the volunteer is assigned to | That volunteer |
-| `first_visit_logged` | A new first-time attendee is logged | First Impressions team lead |
-| `feedback_received` | A user submits feedback | Admin |
-| `deletion_request` | A user submits an account deletion request | Admin |
-| `inreach_trigger` | A member's engagement score drops to At Risk/Inactive | Their team lead (or configured pastoral care person) |
-| `volunteer_inactive` | A volunteer has had no assignments in 30 days | Their team lead |
-
-### 5.3 Delivery Mechanism
-
-**Web Push (PWA)** — primary channel
-- Use the Web Push API with VAPID keys
-- Service worker already exists (Vite PWA plugin) — extend it to handle push events
-- Store push subscriptions in a new `push_subscriptions` Supabase table
-- Supabase Edge Function `send-push-notification` to fan out notifications
-- Users opt-in via a notification permission prompt on first login
-
-**In-App Notification Bell** — secondary channel
-- `notifications` table stores all notifications regardless of push delivery
-- Bell icon in the top nav with unread count badge
-- Notification drawer listing recent notifications with mark-as-read
-- This ensures notifications are never lost even if push is denied
-
-**Email Fallback** — tertiary channel
-- If a user has no active push subscription, fall back to email for high-priority notifications (overdue follow-ups, admin requests)
-- Reuse the existing `send-email` Edge Function and email log
-
-### 5.4 Architecture
-
-```
-Trigger Source
-  │
-  ├── Database trigger (Supabase pg_notify / Edge Function webhook)
-  ├── Scheduled job (Supabase pg_cron for overdue/inactive checks)
-  └── Manual action (user assigns follow-up, creates roster entry)
-  │
-  ▼
-Supabase Edge Function: `notify`
-  ├── Write to `notifications` table (in-app)
-  ├── Look up push subscriptions for recipient(s)
-  ├── Send Web Push via VAPID
-  └── Fallback: call `send-email` if no push subscription
-  │
-  ▼
-Client
-  ├── Service worker handles push → shows OS notification
-  └── React Query polling / Realtime subscription on `notifications` table
-```
-
-### 5.5 New Tables Required
-
-```sql
--- Store browser push subscriptions per user
-push_subscriptions (
-  id uuid primary key,
-  user_id uuid references auth.users not null,
-  endpoint text not null,
-  p256dh text not null,
-  auth text not null,
-  user_agent text,
-  created_at timestamptz default now()
-)
-
--- Persistent notification log (in-app bell)
-notifications (
-  id uuid primary key,
-  recipient_id uuid references auth.users not null,
-  type text not null,           -- matches category keys above
-  title text not null,
-  body text,
-  data jsonb,                   -- arbitrary payload (e.g., follow_up_id, event_id)
-  read_at timestamptz,
-  created_at timestamptz default now()
-)
-```
-
-### 5.6 New UI Components Required
-
-| Component | Location | Description |
-|---|---|---|
-| `NotificationBell` | `AppLayout` top nav | Badge with unread count, opens `NotificationDrawer` |
-| `NotificationDrawer` | Global overlay | List of recent notifications, mark read, navigate to item |
-| `NotificationSettings` | Profile page | Per-category opt-in/opt-out, push permission request |
-| `PushSubscriptionManager` | (hook) | Register/unregister service worker push subscription |
-| Edge Function: `notify` | Supabase | Fan-out logic for all notification types |
+| Topic | Help Center |
+|---|---|
+| Welcome QR, Join the Mission, Code of Conduct, Groups, Events, Young Adults | Covered |
+| Kids check-in, family editing, printer setup and troubleshooting | Covered |
+| Order of Service collaborative planning | Covered |
+| Org Chart (drag, add above/below, vacant roles, auto-arrange) | **Missing** |
+| New-member alerts and campus pastor routing | To check |
+| Inreach dashboard and trigger settings | To check |
+| Bulk import and CSV exports | To check |
+| Volunteer availability | To check |
 
 ---
 
-## 6. Implementation Roadmap
+## 8. Change Log
 
-### Phase 0 — Bug Fix (Immediate)
-- [x] Fix Roster Calendar RLS policies for team leads (migration + policy rewrite)
-- [ ] Add `is_any_team_lead()` helper function
-
-### Phase 1 — Foundation (2–3 weeks)
-- [x] Push notification infrastructure: VAPID setup, `push_subscriptions` table, `notifications` table
-- [x] `notify` Edge Function (write to DB + web push fan-out)
-- [x] `NotificationBell` + `NotificationDrawer` in `AppLayout`
-- [x] `NotificationSettings` on Profile page
-- [x] Service worker push handler (extend existing)
-
-### Phase 2 — Outreach Automation (2–3 weeks)
-- [ ] Enhance `follow_ups` table with `type` (inreach/outreach), `stage`, `prospect_pipeline_stage` columns
-- [ ] `follow_up_activities` table and activity log UI component
-- [ ] Auto-create outreach follow-up on first-visit attendee logging
-- [ ] Welcome email automation (day-0 trigger)
-- [ ] `OutreachPipeline` Kanban component in First Impressions
-- [ ] Enhanced `FollowUpList` (type filter, assignee filter, overdue highlight)
-- [ ] Notification: `first_visit_logged` → First Impressions team lead
-
-### Phase 3 — Inreach System (3–4 weeks)
-- [ ] `member_engagement` computed view or materialized table (attendance + roster participation)
-- [ ] Engagement score calculation (Edge Function or DB function, runs nightly via pg_cron)
-- [ ] `InreachDashboard` admin section with score table and filters
-- [ ] `EngagementScoreCard` component
-- [ ] Auto-trigger rules: attendance drop → create inreach follow-up
-- [ ] Auto-trigger rules: volunteer inactive 30 days → flag for team lead
-- [ ] `AutoTriggerSettings` configuration panel (thresholds, default assignees)
-- [ ] Notification: `inreach_trigger` → team lead
-
-### Phase 4 — Notifications for Existing Features (1–2 weeks)
-- [ ] `roster_assigned` notification when a volunteer is added to an event
-- [ ] `roster_reminder` notification 24h before an event (pg_cron)
-- [ ] `follow_up_assigned` notification on assignment
-- [ ] `follow_up_overdue` daily digest (pg_cron)
-- [ ] `feedback_received` and `deletion_request` notifications to admins
-
-### Phase 5 — Export & Reporting (1–2 weeks)
-- [ ] CSV export: volunteer list, attendance report, follow-up summary
-- [ ] Attendance analytics chart (Recharts trend chart in `WeeklyAttendance`)
-- [ ] Engagement summary PDF/export (optional)
-
-### Phase 6 — Additional Gaps (backlog)
-- [ ] Kids check-out / guardian pickup flow
-- [ ] Volunteer availability / scheduling preferences
-- [ ] Bulk import (CSV) for volunteers and families
-- [ ] Email template placeholder substitution wiring
-
----
-
-## 7. Database Changes Required
-
-### 7.1 Enhance `follow_ups` Table
-
-```sql
-ALTER TABLE public.follow_ups
-  ADD COLUMN type text NOT NULL DEFAULT 'outreach'
-    CHECK (type IN ('inreach', 'outreach')),
-  ADD COLUMN stage text,
-  ADD COLUMN prospect_pipeline_stage text
-    CHECK (prospect_pipeline_stage IN (
-      'interested', 'invited', 'visited', 'connected', 'member'
-    )),
-  ADD COLUMN inreach_trigger text,   -- e.g. 'attendance_drop', 'volunteer_inactive'
-  ADD COLUMN priority text NOT NULL DEFAULT 'normal'
-    CHECK (priority IN ('low', 'normal', 'high', 'urgent'));
-
--- assigned_to is already nullable; make it encouraged via app-level validation
-```
-
-### 7.2 New Table: `follow_up_activities`
-
-```sql
-CREATE TABLE public.follow_up_activities (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  follow_up_id uuid NOT NULL REFERENCES public.follow_ups(id) ON DELETE CASCADE,
-  actor_id uuid NOT NULL REFERENCES auth.users(id),
-  activity_type text NOT NULL
-    CHECK (activity_type IN ('note', 'call', 'email', 'text', 'visit', 'status_change')),
-  content text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.follow_up_activities ENABLE ROW LEVEL SECURITY;
--- RLS: team leads and admins can read/insert for their team's follow-ups
-```
-
-### 7.3 New Table: `push_subscriptions`
-
-```sql
-CREATE TABLE public.push_subscriptions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  endpoint text NOT NULL UNIQUE,
-  p256dh text NOT NULL,
-  auth text NOT NULL,
-  user_agent text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Users manage their own subscriptions"
-  ON public.push_subscriptions FOR ALL TO authenticated
-  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
-```
-
-### 7.4 New Table: `notifications`
-
-```sql
-CREATE TABLE public.notifications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  recipient_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  type text NOT NULL,
-  title text NOT NULL,
-  body text,
-  data jsonb DEFAULT '{}',
-  read_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Users read their own notifications"
-  ON public.notifications FOR SELECT TO authenticated
-  USING (recipient_id = auth.uid());
-CREATE POLICY "Service role inserts notifications"
-  ON public.notifications FOR INSERT TO service_role WITH CHECK (true);
-```
-
-### 7.5 New View: `member_engagement`
-
-```sql
-CREATE OR REPLACE VIEW public.member_engagement AS
-SELECT
-  p.id AS user_id,
-  p.full_name,
-  p.email,
-  -- Attendance in last 90 days
-  COUNT(DISTINCT wa.id) FILTER (
-    WHERE wa.service_date >= now() - interval '90 days'
-  ) AS attendance_90d,
-  -- Roster participations in last 90 days
-  COUNT(DISTINCT re.id) FILTER (
-    WHERE re_event.date >= now() - interval '90 days'
-  ) AS roster_participations_90d,
-  -- Last attendance date
-  MAX(wa.service_date) AS last_attendance_date,
-  -- Days since last attendance
-  EXTRACT(DAY FROM now() - MAX(wa.service_date))::int AS days_since_last_attendance,
-  -- Computed band
-  CASE
-    WHEN MAX(wa.service_date) >= now() - interval '14 days' THEN 'active'
-    WHEN MAX(wa.service_date) >= now() - interval '35 days' THEN 'drifting'
-    WHEN MAX(wa.service_date) >= now() - interval '63 days' THEN 'at_risk'
-    ELSE 'inactive'
-  END AS engagement_band
-FROM public.profiles p
-LEFT JOIN public.weekly_attendance wa ON wa.user_id = p.id
-LEFT JOIN public.roster_entries re ON re.user_id = p.id
-LEFT JOIN public.roster_events re_event ON re_event.id = re.event_id
-GROUP BY p.id, p.full_name, p.email;
-```
-
-### 7.6 Fix: RLS Policies on `roster_events`
-
-```sql
--- Helper function
-CREATE OR REPLACE FUNCTION public.is_any_team_lead(_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path TO 'public' AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.team_members
-    WHERE user_id = _user_id AND role = 'team_lead'
-  )
-$$;
-
--- Drop old restrictive policies
-DROP POLICY IF EXISTS "Team leads can insert roster events" ON public.roster_events;
-DROP POLICY IF EXISTS "Team leads can update roster events" ON public.roster_events;
-DROP POLICY IF EXISTS "Team leads can delete roster events" ON public.roster_events;
-
--- Recreate with null team_id support
-CREATE POLICY "Team leads can insert roster events"
-  ON public.roster_events FOR INSERT TO authenticated
-  WITH CHECK (public.is_any_team_lead(auth.uid()));
-
-CREATE POLICY "Team leads can update roster events"
-  ON public.roster_events FOR UPDATE TO authenticated
-  USING (public.is_any_team_lead(auth.uid())
-    OR (team_id IS NOT NULL AND is_team_lead(auth.uid(), team_id)));
-
-CREATE POLICY "Team leads can delete roster events"
-  ON public.roster_events FOR DELETE TO authenticated
-  USING (public.is_any_team_lead(auth.uid())
-    OR (team_id IS NOT NULL AND is_team_lead(auth.uid(), team_id)));
-```
+| Date | Change |
+|---|---|
+| 2026-12-19 | Full review against the code; April gaps closed; new systems added; open items and plans consolidated |
+| 2026-12-18 | Rebranded to Kingdom Builders |
+| 2026-12 | Org Chart, Life and Affinity Groups, new-member alerts, Join the Mission, Code of Conduct, Help Center refresh, collaborative service planning |
+| 2026-04-26 | Previous tracker review |
