@@ -223,11 +223,11 @@ These are places where two parts of the app do the same job separately and can d
 | Welcome QR, Join the Mission, Code of Conduct, Groups, Events, Young Adults | Covered |
 | Kids check-in, family editing, printer setup and troubleshooting | Covered |
 | Order of Service collaborative planning | Covered |
-| Org Chart (drag, add above/below, vacant roles, auto-arrange) | **Missing** |
-| New-member alerts and campus pastor routing | To check |
-| Inreach dashboard and trigger settings | To check |
-| Bulk import and CSV exports | To check |
-| Volunteer availability | To check |
+| Org Chart (drag, add above/below, vacant roles, auto-arrange) | Covered (`org-chart`) |
+| New-member alerts and campus pastor routing | Covered (in Groups and Outreach pipeline guides) |
+| Inreach dashboard and trigger settings | Covered (`admin-inreach`) |
+| Bulk import and CSV exports | Covered (`admin-import-export`) |
+| Volunteer availability | Covered (Blocking dates guide) |
 
 ---
 
@@ -235,6 +235,7 @@ These are places where two parts of the app do the same job separately and can d
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Help Center gaps closed: Org Chart, Inreach, Bulk import & exports guides added |
 | 2026-12-19 | Full review against the code; April gaps closed; new systems added; open items and plans consolidated |
 | 2026-12-18 | Rebranded to Kingdom Builders |
 | 2026-12 | Org Chart, Life and Affinity Groups, new-member alerts, Join the Mission, Code of Conduct, Help Center refresh, collaborative service planning |

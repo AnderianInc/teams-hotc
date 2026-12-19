@@ -27,6 +27,9 @@ import welcomeCheckin from "./articles/welcome-checkin.md?raw";
 import groups from "./articles/groups.md?raw";
 import youngAdults from "./articles/young-adults.md?raw";
 import events from "./articles/events.md?raw";
+import orgChart from "./articles/org-chart.md?raw";
+import adminInreach from "./articles/admin-inreach.md?raw";
+import adminImportExport from "./articles/admin-import-export.md?raw";
 
 export type ArticleRole = "public" | "member" | "team_lead" | "staff" | "admin";
 
@@ -47,6 +50,7 @@ export const ARTICLES: Article[] = [
   { slug: "code-of-conduct", title: "Code of Conduct & serving commitments", section: "Getting started", role: "public", content: codeOfConduct },
   { slug: "welcome-checkin", title: "Welcome QR & returning check-in", section: "First Impressions", role: "public", content: welcomeCheckin },
   { slug: "groups", title: "Life & Affinity Groups", section: "Groups & Belonging", role: "member", content: groups },
+  { slug: "org-chart", title: "Org Chart", section: "Groups & Belonging", role: "member", content: orgChart },
   { slug: "events", title: "Events, registrations & follow-up", section: "Events", role: "team_lead", content: events },
   { slug: "young-adults", title: "Young Adults attendance & name tags", section: "Young Adults", role: "staff", content: youngAdults },
 
@@ -69,6 +73,8 @@ export const ARTICLES: Article[] = [
   { slug: "comms-birthdays", title: "Birthday automation", section: "Communications", role: "admin", content: commsBirthdays },
 
   { slug: "admin-directory", title: "Directory management", section: "Admin", role: "admin", content: adminDirectory },
+  { slug: "admin-inreach", title: "Inreach & member engagement", section: "Admin", role: "admin", content: adminInreach },
+  { slug: "admin-import-export", title: "Bulk import & exports", section: "Admin", role: "admin", content: adminImportExport },
   { slug: "admin-sources", title: "Event workflows & legacy sources", section: "Admin", role: "admin", content: adminSources },
   { slug: "admin-security", title: "Security & access (plain English)", section: "Admin", role: "admin", content: adminSecurity },
 

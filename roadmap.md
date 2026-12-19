@@ -174,3 +174,7 @@
 ## Current — Kingdom Builders rebrand
 - [x] Replace app-name references in pages, help, metadata, installed app, push defaults and outgoing communications; email functions deployed, templates had no old app-name references
 - [x] Verify desktop/mobile branding, help guide, installed-app manifest, signed-in sidebar and unchanged navigation; email delivery and existing installed shortcuts not exercised
+
+## Current — Help Center gaps
+- [x] Add Org Chart, Inreach and Bulk import & exports guides; availability and new-member alerts were already covered
+- [x] Verify the three guides list and render signed in, related links work, admin guides hidden when signed out
